@@ -4,7 +4,7 @@
 
 **Software, die einfach hilft.**
 
-Browser-Extensions, VR-Apps, Android-Apps und PC-Anwendungen von exUs541, mit Stand, Fundorten und geplantem Termin.
+Browser-Extensions, VR-Apps, Android-Apps, PC-Anwendungen und Spiele-Mods von exUs541, mit Stand, Fundorten und geplantem Termin.
 Zweisprachig (DE/EN), statisch, ohne Build-Schritt.
 
 [![Live](https://img.shields.io/badge/live-exus541.github.io%2Fportfolio-4f5bd5?style=flat-square)](https://exus541.github.io/portfolio/)
@@ -21,7 +21,8 @@ Zweisprachig (DE/EN), statisch, ohne Build-Schritt.
 Die Seite zeigt auf einen Blick, was es schon gibt, woran gearbeitet wird und wann es fertig wird. Läuft als statische Seite auf
 [GitHub Pages](https://exus541.github.io/portfolio/), ohne Framework und ohne Build-Schritt.
 
-- **Eine Datenquelle:** Alle Projekte stehen in [`projects.json`](projects.json). Karten, Filter, Zeitplan, Detailfenster und Kennzahlen rendern sich daraus.
+- **Eine Datenquelle:** Alle Projekte stehen in [`projects.json`](projects.json). Karten, Filter, Zeitplan, Netz, Detailfenster und Kennzahlen rendern sich daraus.
+- **Netz der Bereiche:** zeigt, wo exUs541 aktiv ist (eine Art = ein Bereich, daran die Projekte). Auf breiten Bildschirmen als Netz, auf schmalen als Baum.
 - **Zweisprachig:** Deutsch und Englisch. Die Sprache folgt der Browser-Einstellung und lässt sich umschalten.
 - **Filtern und suchen:** nach Art, Status und Tags, mit Direktlinks wie `?typ=extension` oder `#projekt-nestwise`.
 - **Store-Links:** Chrome Web Store und Edge Add-ons. Wer die Seite in Edge öffnet, sieht den Edge-Link zuerst.
@@ -84,7 +85,7 @@ Neues Projekt = neuer Eintrag in `projects`, Änderung am Stand = Feld ändern.
 
 | Feld | Bedeutung |
 | --- | --- |
-| `type` | Art, bestimmt Farbe, Filter und Abschnitt: `vr` (VR-App), `android` (Android-App), `game` (PC-Spiel), `desktop` (PC-Anwendung), `extension` (Browser-Extension). Eine Art erscheint auf der Seite, sobald es dazu ein Projekt gibt |
+| `type` | Art, bestimmt Farbe, Filter und Abschnitt: `vr` (VR-App), `android` (Android-App), `game` (PC-Spiel), `mod` (PC-Spiel-Mod), `desktop` (PC-Anwendung), `extension` (Browser-Extension). Eine Art erscheint auf der Seite, sobald es dazu ein Projekt gibt |
 | `status` | `live` (verfügbar), `beta` (nutzbar, noch im Test), `dev` (in Entwicklung) |
 | `stage` | Fortschrittsbalken: `1` Idee · `2` Entwicklung · `3` Test & Store · `4` Verfügbar |
 | `eta` | geplanter Termin als Quartal `"2027-Q1"`, oder `"open"` (Termin offen). Bei `live` weglassen |
