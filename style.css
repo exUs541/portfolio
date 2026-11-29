@@ -1,7 +1,7 @@
 /* ==========================================================================
    exUs541 – helles, minimalistisches Design
    Aufbau: Variablen · Basis · Kopfzeile · Hero · Abschnitte · Filter · Karten
-           · Detail-Panel · Zeitplan · Über uns · Unterstützen · Unterseiten
+           · Detail-Panel · Zeitplan · Netz · Über uns · Unterstützen · Unterseiten
    ========================================================================== */
 
 :root {
@@ -34,6 +34,8 @@
   --t-android-soft: #ffede4;
   --t-game: #c42b6f;
   --t-game-soft: #fde8f1;
+  --t-mod: #5a7d0f;
+  --t-mod-soft: #eef5dc;
   --t-desktop: #0b8586;
   --t-desktop-soft: #dcf3f3;
   --t-extension: #2f74e0;
@@ -243,9 +245,11 @@ ul, ol { margin: 0; padding: 0; }
 @keyframes pop { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 
 /* ---------- Typfarben ---------- */
+:where(.net-area, .net-lines path) { --tc: var(--accent); --tc-soft: var(--accent-soft); } /* Netz: Ersatzfarbe für neue Arten */
 .t-vr { --tc: var(--t-vr); --tc-soft: var(--t-vr-soft); }
 .t-android, .t-app { --tc: var(--t-android); --tc-soft: var(--t-android-soft); }
 .t-game { --tc: var(--t-game); --tc-soft: var(--t-game-soft); }
+.t-mod { --tc: var(--t-mod); --tc-soft: var(--t-mod-soft); }
 .t-desktop { --tc: var(--t-desktop); --tc-soft: var(--t-desktop-soft); }
 .t-extension { --tc: var(--t-extension); --tc-soft: var(--t-extension-soft); }
 
@@ -451,6 +455,76 @@ ul, ol { margin: 0; padding: 0; }
   .tl-now::before { background: linear-gradient(180deg, var(--green), var(--line-2)); }
   .tl-node { left: -34px; top: 4px; }
 }
+
+/* ---------- Netz (Bereiche & Projekte) ---------- */
+#netz { padding-bottom: 0; }
+.net-card {
+  margin-top: 40px; padding: 28px 24px 20px; border: 1px solid var(--line); border-radius: 28px;
+  background: radial-gradient(var(--line) 1px, transparent 1.4px) 0 0 / 22px 22px, var(--surface);
+}
+.net { position: relative; }
+.net-lines { display: none; }
+.net-areas, .net-leaves { list-style: none; }
+.net-hub, .net-leaf { cursor: pointer; transition: transform 0.15s, box-shadow 0.15s, border-color 0.15s, opacity 0.2s; }
+.net-hub:hover, .net-leaf:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); border-color: var(--tc); }
+
+/* Baum (schmale Bildschirme) */
+.net-core { width: max-content; padding: 9px 20px; border-radius: 999px; background: var(--ink); color: #fff; font: 700 20px var(--font-head); letter-spacing: -0.04em; }
+.net-core span { color: #aab2ff; }
+.net-areas { margin-left: 18px; }
+.net-area { position: relative; padding: 18px 0 0 18px; }
+.net-area::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 2px; background: var(--line-2); }
+.net-area:last-child::before { bottom: auto; height: 40px; }
+.net-area::after { content: ""; position: absolute; left: 0; top: 39px; width: 18px; height: 2px; background: var(--tc); }
+.net-hub {
+  display: inline-flex; align-items: center; gap: 9px; padding: 8px 10px 8px 14px; border-radius: 999px;
+  border: 2px solid var(--tc); background: var(--tc-soft); font: 600 15px var(--font-head);
+}
+.net-hub .i { width: 19px; height: 19px; color: var(--tc); }
+.net-hub em { font: 600 12px/1.6 var(--font-body); background: var(--surface); color: var(--ink-2); padding: 0 8px; border-radius: 999px; }
+.net-leaves { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 8px; margin-top: 10px; }
+.net-leaf {
+  display: flex; align-items: center; gap: 9px; width: 100%; height: 100%; padding: 8px 9px; text-align: left;
+  background: var(--surface); border: 2px solid color-mix(in srgb, var(--tc) 55%, #fff); border-radius: 14px; font: 500 12.5px/1.3 var(--font-body);
+}
+.net-leaf.is-wip { border-style: dashed; }
+.net-leaf .pi { width: 30px; height: 30px; }
+.net-name { min-width: 0; overflow-wrap: anywhere; }
+
+/* Netz (ab 760 px Breite, Positionen setzt main.js) */
+.net-radial .net-lines { display: block; position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.net-lines path { fill: none; stroke: var(--tc); stroke-width: 2; stroke-linecap: round; opacity: 0.55; transition: opacity 0.2s; }
+.net-lines path.trunk { stroke-width: 4; }
+.net-lines path.is-wip { stroke-dasharray: 2 7; opacity: 0.8; }
+.net-radial .net-core {
+  position: absolute; left: 50%; top: 50%; translate: -50% -50%; z-index: 1; display: grid; place-content: center; grid-auto-flow: column;
+  width: 116px; height: 116px; padding: 0; border-radius: 50%; font-size: 23px; box-shadow: 0 0 0 10px var(--accent-soft), var(--shadow-md);
+}
+.net-radial .net-areas { margin: 0; }
+.net-radial .net-area { position: static; padding: 0; }
+.net-radial .net-area::before, .net-radial .net-area::after { content: none; }
+.net-radial .net-leaves { display: block; margin: 0; }
+.net-radial .net-hub {
+  position: absolute; z-index: 2; translate: -50% -50%; flex-direction: column; justify-content: center; gap: 4px;
+  width: 118px; min-height: 76px; padding: 9px 8px; border-radius: 20px; font-size: 14px; line-height: 1.15; text-align: center;
+}
+.net-radial .net-hub .i { width: 22px; height: 22px; }
+.net-radial .net-hub em { position: absolute; top: -10px; right: -8px; border: 1.5px solid var(--tc); }
+.net-radial .net-leaf {
+  position: absolute; z-index: 2; translate: -50% -50%; flex-direction: column; justify-content: center; gap: 5px;
+  width: var(--leaf-w, 116px); height: 120px; padding: 6px; text-align: center; font-size: 12px;
+}
+.net-radial .net-leaf .pi { width: 36px; height: 36px; }
+.net-radial .net-name { display: -webkit-box; -webkit-line-clamp: 4; line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; max-width: 100%; }
+.net.is-focus .net-lines path { opacity: 0.12; }
+.net.is-focus .net-lines path.on { opacity: 1; }
+.net.is-focus .net-area:not(.on) button { opacity: 0.4; }
+
+.net-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 24px; margin-top: 20px; font-size: 13px; color: var(--muted); }
+.net-legend > span { display: inline-flex; align-items: center; gap: 8px; }
+.net-legend i { width: 28px; border-top: 3px solid var(--muted); }
+.net-legend i.wip { border-top-style: dashed; }
+@media (max-width: 560px) { .net-card { padding: 18px 14px 16px; } }
 
 /* ---------- Über uns ---------- */
 .about-grid { display: grid; grid-template-columns: 1.15fr 1fr; gap: 56px; align-items: start; }

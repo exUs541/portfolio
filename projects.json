@@ -308,6 +308,53 @@
       "basedOn": { "name": "gibbed/SteamAchievementManager", "url": "https://github.com/gibbed/SteamAchievementManager" }
     },
     {
+      "id": "clueautomation",
+      "order": 70,
+      "type": "mod",
+      "status": "live",
+      "stage": 4,
+      "name": "Clue / Cluedo Automation",
+      "icon": "assets/projects/clueautomation-icon.webp",
+      "preview": "assets/projects/clueautomation-preview.webp",
+      "tagline": {
+        "de": "Mod für Clue/Cluedo auf Steam: schnellere Offline-Partien, KI-Übernahme und Vollautomatik.",
+        "en": "A mod for Clue/Cluedo on Steam: faster offline matches, AI takeover and full auto."
+      },
+      "description": {
+        "de": "Eine BepInEx-Mod für die Steam-Version von Clue/Cluedo (im Quellcode „Cluedo Tempo Mod“). Sie beschleunigt Offline-Partien, lässt auf Wunsch die Spiel-KI deine Züge spielen und arbeitet offene Fallakten-Aufgaben automatisch ab. In Netzwerkräumen und Online-Partien sind Tempo und KI gesperrt.",
+        "en": "A BepInEx mod for the Steam version of Clue/Cluedo (called “Cluedo Tempo Mod” in the source). It speeds up offline matches, lets the game's AI play your turns if you want, and works through open case file tasks automatically. Speed and AI are locked in network rooms and online matches."
+      },
+      "features": {
+        "de": [
+          "Tempo in Offline-Partien umschalten: 1x, 3x oder 8x (F8)",
+          "KI-Übernahme (F9): Die Spiel-KI spielt deinen Platz mit der schweren Strategie, ohne die geheime Lösung zu lesen",
+          "Zwei Modi (F10): auf Sieg spielen oder gezielt offene Fallakten-Aufgaben erledigen",
+          "Vollautomatik (F7): wählt Ort und Figur passend zu den Aufgaben, spielt die Partie und startet die nächste",
+          "Behebt einen Absturz, den BepInEx mit dieser Unity-Version auslöst"
+        ],
+        "en": [
+          "Switch the speed in offline matches: 1x, 3x or 8x (F8)",
+          "AI takeover (F9): the game's AI plays your seat with the hard strategy, without reading the hidden solution",
+          "Two modes (F10): play to win, or work towards open case file tasks",
+          "Full auto (F7): picks location and suspect to match your tasks, plays the match and starts the next one",
+          "Fixes a crash that BepInEx causes on this Unity version"
+        ]
+      },
+      "platforms": { "de": ["Windows (Steam)", "BepInEx 6"], "en": ["Windows (Steam)", "BepInEx 6"] },
+      "stageNote": {
+        "de": "Der Quellcode ist auf GitHub veröffentlicht. Du baust die Mod selbst mit dem .NET SDK, einen fertigen Download gibt es noch nicht.",
+        "en": "The source code is published on GitHub. You build the mod yourself with the .NET SDK; there is no ready-made download yet."
+      },
+      "note": {
+        "de": "Nicht mit den Herstellern des Spiels verbunden. Mods können gegen die Nutzungsbedingungen des Spiels verstoßen – Nutzung auf eigene Gefahr. Sichere vorher deinen Spielstand.",
+        "en": "Not affiliated with the makers of the game. Mods may be against the game's terms of use – use at your own risk. Back up your save data first."
+      },
+      "tags": { "de": ["Spiel", "Steam", "Automatisierung"], "en": ["Game", "Steam", "Automation"] },
+      "availability": [
+        { "kind": "github", "label": { "de": "Quellcode auf GitHub", "en": "Source on GitHub" }, "url": "https://github.com/exUs541/Clue-Cluedo-Automation" }
+      ]
+    },
+    {
       "id": "siteblocker",
       "order": 100,
       "type": "extension",

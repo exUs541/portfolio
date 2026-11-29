@@ -33,6 +33,11 @@
     'tl.sub': 'Our planned roadmap at a glance. Dates are targets, not promises – we build this alongside our jobs, so things can shift.',
     'tl.link': 'Help us go faster',
 
+    'net.title': 'Where we are active',
+    'net.sub': 'The areas we build in and contribute to. Click a project for details, or an area to filter the overview.',
+    'net.live': 'Available',
+    'net.wip': 'Beta or in development',
+
     'about.title': 'About us',
     'about.lead': 'Right now, we build all of this as a hobby.',
     'about.p1': 'The people behind exUs541 have regular day jobs. Everything you see here is made in our spare time – in the evenings, at weekends and out of pure enthusiasm for building useful things.',

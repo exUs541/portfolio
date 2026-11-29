@@ -14,14 +14,22 @@
     'type.vr': { de: 'VR-App', en: 'VR app' },
     'type.android': { de: 'Android-App', en: 'Android app' },
     'type.game': { de: 'PC-Spiel', en: 'PC game' },
+    'type.mod': { de: 'PC-Spiel-Mod', en: 'PC game mod' },
     'type.desktop': { de: 'PC-Anwendung', en: 'PC application' },
     'type.extension': { de: 'Browser-Extension', en: 'Browser extension' },
     'f.all': { de: 'Alle', en: 'All' },
     'f.vr': { de: 'VR-Apps', en: 'VR apps' },
     'f.android': { de: 'Android-Apps', en: 'Android apps' },
     'f.game': { de: 'PC-Spiele', en: 'PC games' },
+    'f.mod': { de: 'Spiele-Mods', en: 'Game mods' },
     'f.desktop': { de: 'PC-Anwendungen', en: 'PC applications' },
     'f.extension': { de: 'Browser-Extensions', en: 'Browser extensions' },
+    /* Kurze Namen der Bereiche im Netz */
+    'area.vr': { de: 'VR', en: 'VR' },
+    'area.android': { de: 'Android', en: 'Android' },
+    'area.desktop': { de: 'Windows', en: 'Windows' },
+    'net.area.one': { de: '{name}: {n} Projekt – in der Übersicht zeigen', en: '{name}: {n} project – show in the overview' },
+    'net.area.many': { de: '{name}: {n} Projekte – in der Übersicht zeigen', en: '{name}: {n} projects – show in the overview' },
     'tags.more': { de: 'Alle Tags ({n})', en: 'All tags ({n})' },
     'tags.less': { de: 'Weniger Tags', en: 'Fewer tags' },
     'd.tags': { de: 'Tags', en: 'Tags' },
@@ -83,8 +91,8 @@
   var data = null;
   var projects = [];
   /* Reihenfolge = Reihenfolge der Filter und Abschnitte. Neue Art: hier + Farbe in style.css + Texte oben ergänzen. */
-  var TYPES = ['vr', 'android', 'game', 'desktop', 'extension'];
-  var TYPE_ICON = { vr: 'vr', android: 'phone', game: 'gamepad', desktop: 'monitor', extension: 'puzzle' };
+  var TYPES = ['vr', 'android', 'game', 'mod', 'desktop', 'extension'];
+  var TYPE_ICON = { vr: 'vr', android: 'phone', game: 'gamepad', mod: 'gamepad', desktop: 'monitor', extension: 'puzzle' };
   var TAGS_COLLAPSED = 8;
   var LIVE_COLLAPSED = 8; /* so viele Kacheln zeigt „Heute verfügbar“ vor „Mehr anzeigen“ */
   var IS_EDGE = /\bEdg(e|A|iOS)?\//.test(navigator.userAgent || '');
@@ -364,6 +372,12 @@
     try { history.replaceState(null, '', location.pathname + (str ? '?' + str : '') + location.hash); } catch (e) { /* ignorieren */ }
   }
   function update() { renderFilters(); renderGrid(); syncUrl(); }
+  /* Sprung aus Kennzahlen oder Netz: Übersicht auf Art bzw. Stand filtern und dorthin scrollen */
+  function showInList(type, status) {
+    state.type = type; state.status = status; state.q = ''; state.tags = []; $('#search').value = '';
+    update();
+    $('#loesungen').scrollIntoView({ behavior: 'smooth' });
+  }
 
   function readUrl() {
     var qs = new URLSearchParams(location.search);
@@ -437,6 +451,162 @@
     var box = $('#timeline');
     box.style.setProperty('--cols', cols.length);
     box.innerHTML = html;
+  }
+
+  /* ---------- Netz: Bereiche (Arten) und ihre Projekte ---------- */
+  var NET_MIN = 760;   /* ab dieser Breite als Netz, darunter als Baum */
+  var NET_GAP = 0.5;   /* Abstand zwischen zwei Bereichen, gemessen in Projekt-Plätzen */
+  var netWidth = 0;
+
+  function areaLabel(type) { return S['area.' + type] ? s('area.' + type) : typePlural(type); }
+
+  function renderNet() {
+    var box = $('#net');
+    var html = '<svg class="net-lines" aria-hidden="true" focusable="false"></svg>' +
+      '<div class="net-core">exUs<span>541</span></div><ul class="net-areas">';
+    presentTypes().forEach(function (t) {
+      var items = projects.filter(function (p) { return p.type === t; });
+      var label = areaLabel(t);
+      var hint = esc(s(items.length === 1 ? 'net.area.one' : 'net.area.many', { name: label, n: items.length }));
+      html += '<li class="net-area t-' + esc(t) + '" data-group="' + esc(t) + '">' +
+        '<button type="button" class="net-hub" data-area="' + esc(t) + '" title="' + hint + '" aria-label="' + hint + '">' + icon(typeIcon(t)) + '<span>' + esc(label) + '</span><em>' + items.length + '</em></button>' +
+        '<ul class="net-leaves">' + items.map(function (p) {
+          var tip = esc(p.name + ' · ' + s('status.' + p.status));
+          return '<li><button type="button" class="net-leaf' + (p.status === 'live' ? '' : ' is-wip') + '" data-open="' + esc(p.id) + '" title="' + tip + '" aria-label="' + tip + '">' +
+            projectIcon(p) + '<span class="net-name">' + esc(p.name) + '</span></button></li>';
+        }).join('') + '</ul></li>';
+    });
+    box.innerHTML = html + '</ul>';
+    box.classList.remove('is-focus');
+    netWidth = 0;
+    layoutNet();
+  }
+
+  /* Ellipse mit gemessenen Bogenlängen: 0 = unterster Punkt, positive Werte laufen im Uhrzeigersinn.
+     Gemessen wird in Kachelgrößen (sx breit, sy hoch), damit gleiche Abschnitte gleich viel Platz bieten. */
+  function ellipseArc(a, b, sx, sy) {
+    var STEPS = 720, len = [0], px = 0, py = b;
+    for (var i = 1; i <= STEPS; i++) {
+      var t = Math.PI / 2 + i / STEPS * 2 * Math.PI;
+      var x = a * Math.cos(t), y = b * Math.sin(t);
+      len.push(len[i - 1] + Math.cbrt(Math.pow(Math.abs(x - px) / sx, 3) + Math.pow(Math.abs(y - py) / sy, 3)));
+      px = x; py = y;
+    }
+    var total = len[STEPS];
+    return {
+      length: total,
+      angle: function (pos) {
+        pos = ((pos % total) + total) % total;
+        var i = 1;
+        while (i < STEPS && len[i] < pos) i++;
+        return Math.PI / 2 + (i - 1 + (pos - len[i - 1]) / (len[i] - len[i - 1])) / STEPS * 2 * Math.PI;
+      }
+    };
+  }
+
+  /* Positionen (relativ zur Mitte) für eine Ellipse mit den Halbachsen a und b: Projekte mit gleichem Abstand
+     außen, jeder Bereich zwischen der Mitte und seinen Projekten. Der erste Bereich liegt mittig unten. */
+  function netPositions(a, b, sizes, sx, sy) {
+    var arc = ellipseArc(a, b, sx, sy);
+    var slot = arc.length / sizes.reduce(function (sum, n) { return sum + n + NET_GAP; }, 0);
+    var offset = -(sizes[0] + NET_GAP) / 2;
+    return sizes.map(function (n) {
+      var mid = arc.angle((offset + (n + NET_GAP) / 2) * slot);
+      var group = { hub: [a * 0.5 * Math.cos(mid), b * 0.5 * Math.sin(mid)], leaves: [] };
+      for (var j = 0; j < n; j++) {
+        var t = arc.angle((offset + NET_GAP / 2 + j + 0.5) * slot);
+        group.leaves.push([a * Math.cos(t), b * Math.sin(t)]);
+      }
+      offset += n + NET_GAP;
+      return group;
+    });
+  }
+
+  /* Boxen als [x, y, halbe Breite, halbe Höhe] */
+  function netCollides(boxes) {
+    return boxes.some(function (p, i) {
+      return boxes.slice(i + 1).some(function (q) { return Math.abs(p[0] - q[0]) < p[2] + q[2] + 3 && Math.abs(p[1] - q[1]) < p[3] + q[3] + 3; });
+    });
+  }
+
+  /* Netz-Ansicht: Der größte Bereich liegt unten; die Höhe wächst, bis nichts mehr überlappt. */
+  function layoutNet() {
+    var box = $('#net');
+    var w = box.clientWidth;
+    if (!data || w === netWidth) return;
+    netWidth = w;
+    var radial = w >= NET_MIN;
+    box.classList.toggle('net-radial', radial);
+    var svg = $('.net-lines', box);
+    svg.innerHTML = '';
+    if (!radial) {
+      box.style.height = '';
+      box.querySelectorAll('.net-hub, .net-leaf').forEach(function (el) { el.style.left = el.style.top = ''; });
+      return;
+    }
+    var areas = Array.prototype.slice.call(box.querySelectorAll('.net-area'));
+    if (!areas.length) return;
+    var sizes = areas.map(function (el) { return el.querySelectorAll('.net-leaf').length; });
+    var biggest = sizes.indexOf(Math.max.apply(null, sizes));
+    areas = areas.slice(biggest).concat(areas.slice(0, biggest));
+    sizes = sizes.slice(biggest).concat(sizes.slice(0, biggest));
+
+    /* Maße wie in style.css: Mitte 116 (+ Rand), Bereich 118 × 76, Projekt leafW × 120 */
+    var leafW = Math.max(104, Math.min(120, Math.round(w / 9))), leafH = 120;
+    var a = (w - leafW) / 2, b = 260, plan, boxes;
+    do {
+      b += 20;
+      plan = netPositions(a, b, sizes, leafW, leafH);
+      boxes = [[0, 0, 62, 62]];
+      plan.forEach(function (group) {
+        boxes.push([group.hub[0], group.hub[1], 59, 38]);
+        group.leaves.forEach(function (p) { boxes.push([p[0], p[1], leafW / 2, leafH / 2]); });
+      });
+    } while (b < 900 && netCollides(boxes));
+    var cx = w / 2, cy = b + leafH / 2 + 4;
+    box.style.setProperty('--leaf-w', leafW + 'px');
+    box.style.height = 2 * cy + 'px';
+    svg.setAttribute('viewBox', '0 0 ' + w + ' ' + 2 * cy);
+
+    function place(el, x, y) { el.style.left = x.toFixed(1) + 'px'; el.style.top = y.toFixed(1) + 'px'; }
+    function xy(x, y) { return x.toFixed(1) + ' ' + y.toFixed(1); }
+    var trunks = '', twigs = '';
+    areas.forEach(function (area, i) {
+      var type = area.getAttribute('data-group');
+      var attrs = ' data-group="' + esc(type) + '"';
+      var hx = cx + plan[i].hub[0], hy = cy + plan[i].hub[1];
+      place(area.querySelector('.net-hub'), hx, hy);
+      trunks += '<path class="trunk t-' + esc(type) + '"' + attrs + ' d="M' + xy(cx, cy) + ' L' + xy(hx, hy) + '"/>';
+      Array.prototype.forEach.call(area.querySelectorAll('.net-leaf'), function (leaf, j) {
+        var lx = cx + plan[i].leaves[j][0], ly = cy + plan[i].leaves[j][1];
+        place(leaf, lx, ly);
+        /* Kurve: verlässt den Bereich von der Mitte weg und kommt von innen beim Projekt an */
+        var dist = Math.hypot(lx - hx, ly - hy);
+        var hl = Math.hypot(hx - cx, hy - cy) || 1, ll = Math.hypot(lx - cx, ly - cy) || 1;
+        var c1 = xy(hx + (hx - cx) / hl * dist * 0.28, hy + (hy - cy) / hl * dist * 0.28);
+        var c2 = xy(lx - (lx - cx) / ll * dist * 0.35, ly - (ly - cy) / ll * dist * 0.35);
+        twigs += '<path class="t-' + esc(type) + (leaf.classList.contains('is-wip') ? ' is-wip' : '') + '"' + attrs + ' d="M' + xy(hx, hy) + ' C' + c1 + ' ' + c2 + ' ' + xy(lx, ly) + '"/>';
+      });
+    });
+    svg.innerHTML = twigs + trunks;
+  }
+
+  /* Beim Zeigen oder Fokussieren einen Bereich hervorheben (nur in der Netz-Ansicht) */
+  function focusNet(e) {
+    var box = $('#net');
+    var hit = e && box.classList.contains('net-radial') && e.target.closest('.net-hub, .net-leaf');
+    var group = hit ? hit.closest('[data-group]').getAttribute('data-group') : null;
+    box.classList.toggle('is-focus', !!group);
+    box.querySelectorAll('[data-group]').forEach(function (el) { el.classList.toggle('on', el.getAttribute('data-group') === group); });
+  }
+  function bindNet() {
+    var box = $('#net');
+    box.addEventListener('pointerover', focusNet);
+    box.addEventListener('focusin', focusNet);
+    box.addEventListener('pointerleave', function () { focusNet(null); });
+    box.addEventListener('focusout', function () { focusNet(null); });
+    if ('ResizeObserver' in window) new ResizeObserver(function () { requestAnimationFrame(layoutNet); }).observe(box);
+    else window.addEventListener('resize', layoutNet);
   }
 
   /* ---------- Detail-Panel ---------- */
@@ -537,6 +707,7 @@
     renderFilters();
     renderGrid();
     renderTimeline();
+    renderNet();
     var d = $('#drawer');
     if (d && d.open && d.dataset.pid) openProject(d.dataset.pid, true);
   }
@@ -569,13 +740,12 @@
         if (fromDrawer) $('#loesungen').scrollIntoView({ behavior: 'smooth' });
         return;
       }
+      var area = e.target.closest('[data-area]');
+      if (area) { showInList(area.getAttribute('data-area'), 'all'); return; }
       var st = e.target.closest('[data-stat]');
-      if (st) {
-        state.status = st.getAttribute('data-stat'); state.type = 'all'; state.q = ''; state.tags = []; $('#search').value = '';
-        update();
-        $('#loesungen').scrollIntoView({ behavior: 'smooth' });
-      }
+      if (st) showInList('all', st.getAttribute('data-stat'));
     });
+    bindNet();
     $('#search').addEventListener('input', function (e) { state.q = e.target.value.trim(); update(); });
     $('#reset-filters').addEventListener('click', function () {
       state.type = 'all'; state.status = 'all'; state.q = ''; state.tags = [];
