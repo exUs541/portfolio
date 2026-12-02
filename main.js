@@ -28,8 +28,8 @@
     'area.vr': { de: 'VR', en: 'VR' },
     'area.android': { de: 'Android', en: 'Android' },
     'area.desktop': { de: 'Windows', en: 'Windows' },
-    'net.area.one': { de: '{name}: {n} Projekt – in der Übersicht zeigen', en: '{name}: {n} project – show in the overview' },
-    'net.area.many': { de: '{name}: {n} Projekte – in der Übersicht zeigen', en: '{name}: {n} projects – show in the overview' },
+    'net.area.one': { de: '{name}: {n} Projekt – klicken, um es offen zu halten', en: '{name}: {n} project – click to keep it open' },
+    'net.area.many': { de: '{name}: {n} Projekte – klicken, um sie offen zu halten', en: '{name}: {n} projects – click to keep them open' },
     'tags.more': { de: 'Alle Tags ({n})', en: 'All tags ({n})' },
     'tags.less': { de: 'Weniger Tags', en: 'Fewer tags' },
     'd.tags': { de: 'Tags', en: 'Tags' },
@@ -68,9 +68,24 @@
     'd.liveNote': { de: 'Veröffentlicht und sofort nutzbar.', en: 'Released and ready to use.' },
     'd.nudge': { de: 'Gefällt dir das Projekt? Mit deiner Unterstützung können wir schneller liefern.', en: 'Like this project? With your support we can deliver faster.' },
     'd.close': { de: 'Schließen', en: 'Close' },
-    'tl.liveCap': { de: '{n} fertige Tools – jetzt installierbar', en: '{n} finished tools – install now' },
     'tl.now': { de: 'Heute', en: 'Today' },
-    'tl.nowSub': { de: 'Jetzt nutzbar', en: 'Usable now' },
+    'tl.label': { de: 'Zeitstrahl', en: 'Timeline' },
+    'tl.none': { de: 'Keine Veröffentlichung', en: 'No releases' },
+    'tl.noneNow': { de: 'In diesem Monat noch keine Veröffentlichung', en: 'No release yet this month' },
+    'tl.earlier': { de: '{n} frühere anzeigen', en: 'Show {n} earlier' },
+    'tl.less': { de: 'Weniger anzeigen', en: 'Show less' },
+    'tl.back': { de: 'Früher', en: 'Earlier' },
+    'tl.forward': { de: 'Später', en: 'Later' },
+    'tl.toToday': { de: 'Zu heute springen', en: 'Jump to today' },
+    'hist.first': { de: 'Erste Version {v}', en: 'First version {v}' },
+    'hist.firstShort': { de: 'Erste Version', en: 'First version' },
+    'hist.beta': { de: 'Erste Beta', en: 'First beta' },
+    'hist.update': { de: 'Update {v}', en: 'Update {v}' },
+    'hist.updates': { de: '{n} Updates, bis {v}', en: '{n} updates, up to {v}' },
+    'hist.firstPlusOne': { de: '{first} + {n} Update, bis {v}', en: '{first} + {n} update, up to {v}' },
+    'hist.firstPlus': { de: '{first} + {n} Updates, bis {v}', en: '{first} + {n} updates, up to {v}' },
+    'hist.all': { de: 'Alle {n} Einträge zeigen', en: 'Show all {n} entries' },
+    'd.history': { de: 'Verlauf', en: 'History' },
     'tl.later': { de: 'Später / offen', en: 'Later / open' },
     'tl.laterSub': { de: 'Noch ohne festen Termin', en: 'No fixed date yet' },
     'empty.t': { de: 'Dazu haben wir (noch) nichts gefunden.', en: 'We have not found anything for that (yet).' },
@@ -90,13 +105,14 @@
   /* ---------- Zustand ---------- */
   var data = null;
   var projects = [];
+  var events = []; /* Verlauf aus history.json, nach Datum sortiert */
   /* Reihenfolge = Reihenfolge der Filter und Abschnitte. Neue Art: hier + Farbe in style.css + Texte oben ergänzen. */
   var TYPES = ['vr', 'android', 'game', 'mod', 'desktop', 'extension'];
   var TYPE_ICON = { vr: 'vr', android: 'phone', game: 'gamepad', mod: 'gamepad', desktop: 'monitor', extension: 'puzzle' };
   var TAGS_COLLAPSED = 8;
   var LIVE_COLLAPSED = 8; /* so viele Kacheln zeigt „Heute verfügbar“ vor „Mehr anzeigen“ */
   var IS_EDGE = /\bEdg(e|A|iOS)?\//.test(navigator.userAgent || '');
-  var state = { type: 'all', status: 'all', q: '', tags: [], tagsOpen: false, liveOpen: false };
+  var state = { type: 'all', status: 'all', q: '', tags: [], tagsOpen: false, liveOpen: false, netPinned: {}, tlOpen: {} };
   var tagMap = {};
   var $ = function (sel, root) { return (root || document).querySelector(sel); };
   var drawer = null;
@@ -413,9 +429,64 @@
     $('#hero-stats').innerHTML = html;
   }
 
-  /* ---------- Zeitplan ---------- */
+  /* ---------- Zeitstrahl: Verlauf aus history.json, dann Heute und die Termine aus projects.json ---------- */
+  var TL_VISIBLE = 5; /* so viele Einträge zeigt ein Monat vor „frühere anzeigen“ */
+
+  function toDate(iso) { var d = iso.split('-'); return new Date(+d[0], +d[1] - 1, +d[2] || 1); }
+  function fmt(date, opts) { return date.toLocaleDateString(X.lang === 'de' ? 'de-DE' : 'en-GB', opts); }
+  function shortDate(iso) { return fmt(toDate(iso), { day: 'numeric', month: 'short' }); }
+  function monthKey(date) { return date.getFullYear() + '-' + ('0' + (date.getMonth() + 1)).slice(-2); }
+  function dateSpan(from, to) {
+    if (from === to) return shortDate(to);
+    return toDate(from).getDate() + (X.lang === 'de' ? '.' : '') + '–' + shortDate(to);
+  }
+  function eventLabel(ev) {
+    if (ev.kind !== 'first') return s('hist.update', { v: ev.version });
+    return ev.version ? s('hist.first', { v: ev.version }) : s('hist.beta');
+  }
+  /* Mehrere Einträge eines Projekts im selben Monat werden zu einer Zeile zusammengefasst */
+  function monthSummary(list) {
+    var last = list[list.length - 1];
+    if (list.length === 1) return eventLabel(last);
+    if (list[0].kind !== 'first') return s('hist.updates', { n: list.length, v: last.version });
+    var more = list.length - 1;
+    return s(more === 1 ? 'hist.firstPlusOne' : 'hist.firstPlus', { first: list[0].version ? s('hist.firstShort') : s('hist.beta'), n: more, v: last.version });
+  }
+
+  function tlItem(p, text, when, cls) {
+    return '<li><button type="button" class="tl-item' + cls + '" data-open="' + esc(p.id) + '">' + projectIcon(p) +
+      '<span><b>' + esc(p.name) + '</b><small>' + esc(text) + '</small>' + (when ? '<small class="tl-when">' + esc(when) + '</small>' : '') + '</span></button></li>';
+  }
+
+  function monthColumn(key, today) {
+    var isNow = key === monthKey(today);
+    var byProject = {};
+    events.forEach(function (ev) {
+      if (ev.date.slice(0, 7) === key && byId(ev.project)) (byProject[ev.project] = byProject[ev.project] || []).push(ev);
+    });
+    var rows = Object.keys(byProject).map(function (id) { var list = byProject[id]; return { p: byId(id), list: list, last: list[list.length - 1].date }; })
+      .sort(function (a, b) { return a.last.localeCompare(b.last) || a.p.name.localeCompare(b.p.name); });
+    var open = !!state.tlOpen[key];
+    var hidden = Math.max(0, rows.length - TL_VISIBLE);
+    var items = rows.slice(open ? 0 : hidden).map(function (r) {
+      return tlItem(r.p, monthSummary(r.list), dateSpan(r.list[0].date, r.last), r.list[0].kind === 'first' ? ' is-first' : '');
+    }).join('');
+    var more = hidden ? '<button type="button" class="tl-more" data-tl-more="' + key + '" aria-expanded="' + open + '">' + esc(open ? s('tl.less') : s('tl.earlier', { n: hidden })) + '</button>' : '';
+    var date = toDate(key);
+    var title = isNow ? s('tl.now') : fmt(date, { month: 'long' });
+    var sub = isNow ? fmt(today, { day: 'numeric', month: 'long', year: 'numeric' }) : String(date.getFullYear());
+    var body = rows.length ? more + '<ul class="tl-list">' + items + '</ul>' : '<p class="tl-none">' + esc(isNow ? s('tl.noneNow') : s('tl.none')) + '</p>';
+    return { cls: isNow ? 'now' : 'past' + (rows.length ? '' : ' tl-quiet'), title: title, sub: sub, body: body };
+  }
+
   function renderTimeline() {
-    var now = projects.filter(function (p) { return p.status === 'live' || p.status === 'beta'; });
+    var today = new Date();
+    var cols = [];
+    var cursor = events.length ? toDate(events[0].date.slice(0, 7)) : new Date(today.getFullYear(), today.getMonth(), 1);
+    while (monthKey(cursor) <= monthKey(today)) {
+      cols.push(monthColumn(monthKey(cursor), today));
+      cursor = new Date(cursor.getFullYear(), cursor.getMonth() + 1, 1);
+    }
     var quarters = {};
     var open = [];
     projects.forEach(function (p) {
@@ -424,39 +495,73 @@
       if (e.kind === 'open') { open.push(p); return; }
       (quarters[e.key] = quarters[e.key] || { e: e, items: [] }).items.push(p);
     });
-    var keys = Object.keys(quarters).sort();
-    var cols = [];
-    var monthYear = new Date().toLocaleDateString(X.lang === 'de' ? 'de-DE' : 'en-GB', { month: 'long', year: 'numeric' });
-    var nowBeta = now.filter(function (p) { return p.status !== 'live'; });
-    var nowLive = now.filter(function (p) { return p.status === 'live'; });
-    cols.push({ cls: 'now', title: s('tl.now'), sub: monthYear + ' · ' + s('tl.nowSub'), items: nowBeta.map(function (p) { return { p: p, what: s('status.' + p.status) }; }), avatars: nowLive });
-    keys.forEach(function (k) {
+    function planned(items, text) { return '<ul class="tl-list">' + items.map(function (p) { return tlItem(p, text(p), '', ' is-planned'); }).join('') + '</ul>'; }
+    Object.keys(quarters).sort().forEach(function (k) {
       var q = quarters[k];
-      cols.push({ cls: 'q', title: etaLabel(q.e), sub: etaRange(q.e), items: q.items.map(function (p) { return { p: p, what: pick(p.etaWhat) }; }) });
+      cols.push({ cls: 'future', title: etaLabel(q.e), sub: etaRange(q.e), body: planned(q.items, function (p) { return pick(p.etaWhat); }) });
     });
-    if (open.length) cols.push({ cls: 'open', title: s('tl.later'), sub: s('tl.laterSub'), items: open.map(function (p) { return { p: p, what: s('status.' + p.status) }; }) });
-    var html = cols.map(function (c) {
-      var list = c.items.map(function (it) {
-        return '<li><button type="button" class="tl-item" data-open="' + esc(it.p.id) + '">' + projectIcon(it.p) + '<span><b>' + esc(it.p.name) + '</b><small>' + esc(it.what) + '</small></span></button></li>';
-      }).join('');
-      var avatars = '';
-      if (c.avatars && c.avatars.length) {
-        avatars = '<div class="tl-live"><p>' + esc(s('tl.liveCap', { n: c.avatars.length })) + '</p><div class="tl-avatars">' +
-          c.avatars.map(function (p) {
-            return '<button type="button" class="tl-avatar" data-open="' + esc(p.id) + '" title="' + esc(p.name) + '" aria-label="' + esc(p.name) + '">' + projectIcon(p) + '</button>';
-          }).join('') + '</div></div>';
-      }
-      return '<li class="tl-col tl-' + c.cls + '"><span class="tl-node" aria-hidden="true"></span><h3>' + esc(c.title) + '</h3><p class="tl-sub">' + esc(c.sub) + '</p><ul class="tl-list">' + list + '</ul>' + avatars + '</li>';
-    }).join('');
+    if (open.length) cols.push({ cls: 'future tl-later', title: s('tl.later'), sub: s('tl.laterSub'), body: planned(open, function (p) { return s('status.' + p.status); }) });
     var box = $('#timeline');
-    box.style.setProperty('--cols', cols.length);
-    box.innerHTML = html;
+    box.setAttribute('aria-label', s('tl.label'));
+    box.innerHTML = cols.map(function (c) {
+      return '<li class="tl-col tl-' + c.cls + '"><span class="tl-node" aria-hidden="true"></span><h3>' + esc(c.title) + '</h3><p class="tl-sub">' + esc(c.sub) + '</p>' + c.body + '</li>';
+    }).join('');
+    document.querySelectorAll('[data-tl-step]').forEach(function (btn) {
+      var step = btn.getAttribute('data-tl-step');
+      var label = s(step === '-1' ? 'tl.back' : step === '1' ? 'tl.forward' : 'tl.toToday');
+      btn.setAttribute('aria-label', label);
+      btn.title = label;
+      if (step === '0') btn.textContent = s('tl.now');
+    });
+    syncSteps();
+  }
+
+  /* Ausgangslage: der Vormonat steht links, daneben Heute und die Zukunft */
+  function showToday(smooth) {
+    var scroller = $('#tl-scroll');
+    var now = $('.tl-now', scroller);
+    if (!now) return;
+    var first = now.previousElementSibling || now;
+    scroller.scrollTo({ left: first.offsetLeft, behavior: smooth ? 'smooth' : 'auto' });
+    syncSteps();
+  }
+  function syncSteps() {
+    var sc = $('#tl-scroll');
+    $('[data-tl-step="-1"]').disabled = sc.scrollLeft <= 7;
+    $('[data-tl-step="1"]').disabled = sc.scrollLeft >= sc.scrollWidth - sc.clientWidth - 7;
+  }
+  function stepTimeline(step) {
+    if (!step) { showToday(true); return; }
+    var sc = $('#tl-scroll');
+    sc.scrollBy({ left: step * Math.max(240, sc.clientWidth * 0.7), behavior: 'smooth' });
+  }
+  function toggleMonth(month) {
+    state.tlOpen[month] = !state.tlOpen[month];
+    var left = $('#tl-scroll').scrollLeft;
+    renderTimeline();
+    $('#tl-scroll').scrollLeft = left;
+    $('[data-tl-more="' + month + '"]').focus({ preventScroll: true });
+  }
+
+  /* Verlauf eines Projekts im Detail-Panel, neueste zuerst */
+  function historyBlock(id) {
+    var past = events.filter(function (ev) { return ev.project === id; }).reverse();
+    if (!past.length) return '';
+    function list(items) {
+      return '<ol class="d-history">' + items.map(function (ev) {
+        return '<li><time datetime="' + esc(ev.date) + '">' + esc(fmt(toDate(ev.date), { day: 'numeric', month: 'short', year: 'numeric' })) + '</time><span>' + esc(eventLabel(ev)) + '</span></li>';
+      }).join('') + '</ol>';
+    }
+    return '<section class="d-block"><h3>' + esc(s('d.history')) + '</h3>' + list(past.slice(0, 5)) +
+      (past.length > 5 ? '<details class="d-more"><summary>' + esc(s('hist.all', { n: past.length })) + '</summary>' + list(past.slice(5)) + '</details>' : '') + '</section>';
   }
 
   /* ---------- Netz: Bereiche (Arten) und ihre Projekte ---------- */
   var NET_MIN = 760;   /* ab dieser Breite als Netz, darunter als Baum */
   var NET_GAP = 0.5;   /* Abstand zwischen zwei Bereichen, gemessen in Projekt-Plätzen */
   var netWidth = 0;
+  var netHover = null; /* Bereich, auf den gerade gezeigt wird */
+  var netTimer = 0;
 
   function areaLabel(type) { return S['area.' + type] ? s('area.' + type) : typePlural(type); }
 
@@ -469,7 +574,7 @@
       var label = areaLabel(t);
       var hint = esc(s(items.length === 1 ? 'net.area.one' : 'net.area.many', { name: label, n: items.length }));
       html += '<li class="net-area t-' + esc(t) + '" data-group="' + esc(t) + '">' +
-        '<button type="button" class="net-hub" data-area="' + esc(t) + '" title="' + hint + '" aria-label="' + hint + '">' + icon(typeIcon(t)) + '<span>' + esc(label) + '</span><em>' + items.length + '</em></button>' +
+        '<button type="button" class="net-hub" data-area="' + esc(t) + '" title="' + hint + '" aria-label="' + hint + '" aria-expanded="false">' + icon(typeIcon(t)) + '<span>' + esc(label) + '</span><em>' + items.length + '</em></button>' +
         '<ul class="net-leaves">' + items.map(function (p) {
           var tip = esc(p.name + ' · ' + s('status.' + p.status));
           return '<li><button type="button" class="net-leaf' + (p.status === 'live' ? '' : ' is-wip') + '" data-open="' + esc(p.id) + '" title="' + tip + '" aria-label="' + tip + '">' +
@@ -477,9 +582,10 @@
         }).join('') + '</ul></li>';
     });
     box.innerHTML = html + '</ul>';
-    box.classList.remove('is-focus');
+    netHover = null;
     netWidth = 0;
     layoutNet();
+    applyNet();
   }
 
   /* Ellipse mit gemessenen Bogenlängen: 0 = unterster Punkt, positive Werte laufen im Uhrzeigersinn.
@@ -512,7 +618,7 @@
     var offset = -(sizes[0] + NET_GAP) / 2;
     return sizes.map(function (n) {
       var mid = arc.angle((offset + (n + NET_GAP) / 2) * slot);
-      var group = { hub: [a * 0.5 * Math.cos(mid), b * 0.5 * Math.sin(mid)], leaves: [] };
+      var group = { hub: [a * 0.55 * Math.cos(mid), b * 0.55 * Math.sin(mid)], leaves: [] };
       for (var j = 0; j < n; j++) {
         var t = arc.angle((offset + NET_GAP / 2 + j + 0.5) * slot);
         group.leaves.push([a * Math.cos(t), b * Math.sin(t)]);
@@ -589,22 +695,52 @@
       });
     });
     svg.innerHTML = twigs + trunks;
+    applyNet();
   }
 
-  /* Beim Zeigen oder Fokussieren einen Bereich hervorheben (nur in der Netz-Ansicht) */
-  function focusNet(e) {
-    var box = $('#net');
-    var hit = e && box.classList.contains('net-radial') && e.target.closest('.net-hub, .net-leaf');
-    var group = hit ? hit.closest('[data-group]').getAttribute('data-group') : null;
-    box.classList.toggle('is-focus', !!group);
-    box.querySelectorAll('[data-group]').forEach(function (el) { el.classList.toggle('on', el.getAttribute('data-group') === group); });
+  /* Projekte eines Bereichs sind nur sichtbar, solange darauf gezeigt wird oder er per Klick offen gehalten wird */
+  function applyNet() {
+    $('#net').querySelectorAll('[data-group]').forEach(function (el) {
+      var group = el.getAttribute('data-group');
+      var pinned = !!state.netPinned[group];
+      el.classList.toggle('open', pinned || netHover === group);
+      el.classList.toggle('pinned', pinned);
+      var hub = el.querySelector('.net-hub');
+      if (hub) hub.setAttribute('aria-expanded', String(pinned || netHover === group));
+    });
+  }
+  function hoverNet(group, delay) {
+    clearTimeout(netTimer);
+    if (group === netHover) return;
+    if (!delay) { netHover = group; applyNet(); return; }
+    netTimer = setTimeout(function () { netHover = group; applyNet(); }, delay);
+  }
+  function toggleNet(group) {
+    clearTimeout(netTimer);
+    if (state.netPinned[group]) { delete state.netPinned[group]; netHover = null; }
+    else state.netPinned[group] = true;
+    applyNet();
+  }
+  function groupOf(target) {
+    var hit = target.closest('.net-hub, .net-leaf');
+    return hit ? hit.closest('[data-group]').getAttribute('data-group') : null;
   }
   function bindNet() {
     var box = $('#net');
-    box.addEventListener('pointerover', focusNet);
-    box.addEventListener('focusin', focusNet);
-    box.addEventListener('pointerleave', function () { focusNet(null); });
-    box.addEventListener('focusout', function () { focusNet(null); });
+    /* Maus und Stift: Zeigen öffnet. Über freier Fläche bleibt der Bereich offen, damit man die Projekte erreicht.
+       Auf Touch-Geräten öffnet nur das Antippen. */
+    box.addEventListener('pointerover', function (e) {
+      if (e.pointerType === 'touch') return;
+      var group = groupOf(e.target);
+      if (group) hoverNet(group, netHover && netHover !== group ? 120 : 0);
+      else clearTimeout(netTimer);
+    });
+    box.addEventListener('pointerleave', function (e) { if (e.pointerType !== 'touch') hoverNet(null, 250); });
+    box.addEventListener('focusin', function (e) {
+      var group = groupOf(e.target);
+      if (group && e.target.matches(':focus-visible')) hoverNet(group);
+    });
+    box.addEventListener('focusout', function (e) { if (e.relatedTarget && !box.contains(e.relatedTarget)) hoverNet(null); });
     if ('ResizeObserver' in window) new ResizeObserver(function () { requestAnimationFrame(layoutNet); }).observe(box);
     else window.addEventListener('resize', layoutNet);
   }
@@ -633,6 +769,8 @@
         '<span>' + esc(etaRange(eta) + (p.etaWhat && eta.kind === 'q' ? ' · ' + pick(p.etaWhat) : '')) + '</span></div></div>' +
         '<p class="muted small">' + esc(s('d.disclaimer')) + '</p></section>';
     }
+
+    h += historyBlock(p.id);
 
     if ((pick(p.features) || []).length) {
       h += '<section class="d-block"><h3>' + esc(s('d.features')) + '</h3><ul class="checks">' +
@@ -707,6 +845,7 @@
     renderFilters();
     renderGrid();
     renderTimeline();
+    showToday();
     renderNet();
     var d = $('#drawer');
     if (d && d.open && d.dataset.pid) openProject(d.dataset.pid, true);
@@ -741,11 +880,17 @@
         return;
       }
       var area = e.target.closest('[data-area]');
-      if (area) { showInList(area.getAttribute('data-area'), 'all'); return; }
+      if (area) { toggleNet(area.getAttribute('data-area')); return; }
+      var step = e.target.closest('[data-tl-step]');
+      if (step) { stepTimeline(+step.getAttribute('data-tl-step')); return; }
+      var month = e.target.closest('[data-tl-more]');
+      if (month) { toggleMonth(month.getAttribute('data-tl-more')); return; }
       var st = e.target.closest('[data-stat]');
       if (st) showInList('all', st.getAttribute('data-stat'));
     });
     bindNet();
+    $('#tl-scroll').addEventListener('scroll', syncSteps, { passive: true });
+    window.addEventListener('resize', syncSteps);
     $('#search').addEventListener('input', function (e) { state.q = e.target.value.trim(); update(); });
     $('#reset-filters').addEventListener('click', function () {
       state.type = 'all'; state.status = 'all'; state.q = ''; state.tags = [];
@@ -758,9 +903,12 @@
   function start() {
     bind();
     observeReveal(document);
-    fetch('projects.json', { cache: 'no-cache' })
-      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
-      .then(function (json) {
+    function load(url) { return fetch(url, { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }); }
+    /* Ohne Verlauf bleibt die Seite nutzbar: der Zeitstrahl zeigt dann nur Heute und die Termine */
+    Promise.all([load('projects.json'), load('history.json').catch(function () { return { events: [] }; })])
+      .then(function (loaded) {
+        var json = loaded[0];
+        events = (loaded[1].events || []).slice().sort(function (a, b) { return a.date.localeCompare(b.date); });
         data = json;
         projects = json.projects.slice().sort(function (a, b) { return (a.order || 0) - (b.order || 0); });
         projects.forEach(function (p) { if (p.type === 'app') p.type = 'android'; }); /* alter Typname */

@@ -2,6 +2,8 @@ import os
 import json
 from datetime import datetime
 
+import sync_history
+
 CHANGELOG_PATH = "changelog.json"
 PROJECTS_PATH = "projects.json"
 
@@ -180,6 +182,18 @@ def add_project_entry(extension_name, display_name):
     print(f"SUCCESS: Projekt {display_name} in {PROJECTS_PATH} eingetragen (Texte bitte später verfeinern).")
 
 
+def update_history(extension_name, version):
+    """Haelt die neue Version im Zeitstrahl fest."""
+    history = sync_history.load_history()
+    sources = history.setdefault("sources", {})
+    pid = next((p for p, s in sources.items() if s["repo"].split("/")[-1].lower() == extension_name.lower()), None)
+    if pid is None:
+        pid = extension_name.lower()
+        sources[pid] = {"repo": f"exUs541/{extension_name}", "from": "manifest"}
+    if sync_history.record(history, pid, version, datetime.utcnow().date().isoformat()):
+        sync_history.save_history(history)
+
+
 def main():
     extension_name = os.environ.get("PAYLOAD_EXTENSION_NAME")
     display_name = os.environ.get("PAYLOAD_DISPLAY_NAME")
@@ -197,6 +211,7 @@ def main():
         commits = [commits_raw]
 
     update_changelog(extension_name, display_name, version, commits)
+    update_history(extension_name, version)
 
     if is_new.lower() == "true":
         print("Erkenne neue Anwendung. Lege Portfolio-Einträge an...")

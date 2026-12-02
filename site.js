@@ -29,12 +29,12 @@
     'sol.searchlabel': 'Search solutions',
     'sol.reset': 'Reset filters',
 
-    'tl.title': 'What is coming when?',
-    'tl.sub': 'Our planned roadmap at a glance. Dates are targets, not promises – we build this alongside our jobs, so things can shift.',
+    'tl.title': 'What shipped, what is next',
+    'tl.sub': 'Every release and update on one line, followed by what we are aiming for next. Future dates are targets, not promises – we build this alongside our jobs.',
     'tl.link': 'Help us go faster',
 
     'net.title': 'Where we are active',
-    'net.sub': 'The areas we build in and contribute to. Click a project for details, or an area to filter the overview.',
+    'net.sub': 'The areas we build in and contribute to. Hover over an area to see its projects, click or tap it to keep them open. Click a project for details.',
     'net.live': 'Available',
     'net.wip': 'Beta or in development',
 
