@@ -469,6 +469,16 @@
       ],
       "timestamp": "2026-11-28T16:12:37.279777Z",
       "posted": false
+    },
+    {
+      "extension_name": "SAP-Signavio-Enhancements",
+      "display_name": "Enhancement Suite for SAP Signavio",
+      "version": "1.9.1.11",
+      "commits": [
+        "e6e328e Merge pull request #7 from exUs541/release/v1.9.1.11\n180ffce Popup: feature counts per category, power button, support link\n3fce87e Add \"Stay in Category After New Entry\"\nb8d3111 Fix master switch timing at page start\n374ec41 Release v1.9.1.11: master switch, new name, German summary"
+      ],
+      "timestamp": "2026-12-02T19:16:33.635774Z",
+      "posted": false
     }
   ]
 }
