@@ -22,6 +22,7 @@ Die Seite zeigt auf einen Blick, was es schon gibt, woran gearbeitet wird und wa
 [GitHub Pages](https://exus541.github.io/portfolio/), ohne Framework und ohne Build-Schritt.
 
 - **Eine Datenquelle:** Alle Projekte stehen in [`projects.json`](projects.json). Karten, Filter, Zeitplan, Netz, Detailfenster und Kennzahlen rendern sich daraus.
+- **Zeitstrahl:** jede Veröffentlichung und jedes Update aus [`history.json`](history.json), dahinter Heute und die geplanten Termine.
 - **Netz der Bereiche:** zeigt, wo exUs541 aktiv ist (eine Art = ein Bereich, daran die Projekte). Auf breiten Bildschirmen als Netz, auf schmalen als Baum.
 - **Zweisprachig:** Deutsch und Englisch. Die Sprache folgt der Browser-Einstellung und lässt sich umschalten.
 - **Filtern und suchen:** nach Art, Status und Tags, mit Direktlinks wie `?typ=extension` oder `#projekt-nestwise`.
@@ -37,6 +38,7 @@ index.html, main.js     Startseite und Logik (Filter, Suche, Detailfenster)
 site.js                 gemeinsam: Sprache DE/EN, Icons, Kopfzeile
 style.css               Design (Farben als Variablen ganz oben)
 projects.json           Daten aller Projekte, Spenden- und Social-Links
+history.json            Verlauf für den Zeitstrahl (Quellen automatisch, Rest von Hand)
 changelog.json          Versionsverlauf der Extensions (automatisch)
 details/                Detailseiten der Extensions
 roadmap.html            Feature-Wünsche (Daten: roadmap-data.json)

@@ -101,8 +101,8 @@
       },
       "platforms": { "de": ["Meta Quest 3 / 3S"], "en": ["Meta Quest 3 / 3S"] },
       "stageNote": {
-        "de": "Version 1.0 ist im Meta Horizon Store veröffentlicht.",
-        "en": "Version 1.0 is available in the Meta Horizon Store."
+        "de": "Version 1.1.1 ist im Meta Horizon Store veröffentlicht.",
+        "en": "Version 1.1.1 is available in the Meta Horizon Store."
       },
       "note": {
         "de": "Ein vereinfachter Eindruck – kein Diagnose- oder Medizinprodukt. Enthält Blitzeffekte und beunruhigende Geräusche; nicht für Kinder und nicht bei Epilepsie oder Panikattacken.",
@@ -342,8 +342,8 @@
       },
       "platforms": { "de": ["Windows (Steam)", "BepInEx 6"], "en": ["Windows (Steam)", "BepInEx 6"] },
       "stageNote": {
-        "de": "Der Quellcode ist auf GitHub veröffentlicht. Du baust die Mod selbst mit dem .NET SDK, einen fertigen Download gibt es noch nicht.",
-        "en": "The source code is published on GitHub. You build the mod yourself with the .NET SDK; there is no ready-made download yet."
+        "de": "Version 0.6.1 ist auf GitHub veröffentlicht: ein ZIP für Windows mit Installationsskript, dazu der Quellcode.",
+        "en": "Version 0.6.1 is published on GitHub: a ZIP for Windows with an install script, plus the source code."
       },
       "note": {
         "de": "Nicht mit den Herstellern des Spiels verbunden. Mods können gegen die Nutzungsbedingungen des Spiels verstoßen – Nutzung auf eigene Gefahr. Sichere vorher deinen Spielstand.",
@@ -351,7 +351,7 @@
       },
       "tags": { "de": ["Spiel", "Steam", "Automatisierung"], "en": ["Game", "Steam", "Automation"] },
       "availability": [
-        { "kind": "github", "label": { "de": "Quellcode auf GitHub", "en": "Source on GitHub" }, "url": "https://github.com/exUs541/Clue-Cluedo-Automation" }
+        { "kind": "github", "label": { "de": "Download auf GitHub", "en": "Download on GitHub" }, "url": "https://github.com/exUs541/Clue-Cluedo-Automation/releases/latest" }
       ]
     },
     {

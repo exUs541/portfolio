@@ -3,9 +3,15 @@ name: Update Portfolio
 on:
   repository_dispatch:
     types: [extension_update]
+  schedule:
+    - cron: '17 5 * * *' # taeglich: neue Versionen und Releases in den Zeitstrahl eintragen
+  workflow_dispatch:
 
 permissions:
   contents: write
+
+env:
+  PYTHONDONTWRITEBYTECODE: '1'
 
 jobs:
   update:
@@ -20,6 +26,7 @@ jobs:
           python-version: '3.10'
 
       - name: Run Portfolio Website Updater
+        if: github.event_name == 'repository_dispatch'
         env:
           PAYLOAD_EXTENSION_NAME: ${{ github.event.client_payload.extension_name }}
           PAYLOAD_DISPLAY_NAME: ${{ github.event.client_payload.display_name }}
@@ -29,10 +36,18 @@ jobs:
         run: |
           python scripts/update_portfolio_site.py
 
+      - name: Sync release history
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python scripts/sync_history.py
+
       - name: Commit and Push Changes
+        env:
+          COMMIT_MESSAGE: ${{ github.event_name == 'repository_dispatch' && format('auto: update portfolio for {0} v{1}', github.event.client_payload.extension_name, github.event.client_payload.version) || 'auto: update release history' }}
         run: |
           git config --global user.name "github-actions[bot]"
           git config --global user.email "github-actions[bot]@users.noreply.github.com"
           git add .
-          git diff-index --quiet HEAD || git commit -m "auto: update portfolio for ${{ github.event.client_payload.extension_name }} v${{ github.event.client_payload.version }}"
+          git diff --cached --quiet || git commit -m "$COMMIT_MESSAGE"
+          git pull --rebase
           git push
