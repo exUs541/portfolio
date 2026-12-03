@@ -1,4 +1,4 @@
-/* exUs541 – Startseite: Produkte nach Bereichen, Suche, Detail-Panel, Zeitplan */
+/* exUs541 – Startseite: Produkte nach Bereichen mit eigener Zeitleiste, Suche, Detail-Panel */
 (function () {
   'use strict';
 
@@ -23,7 +23,7 @@
     'f.mod': { de: 'Spiele-Mods', en: 'Game mods' },
     'f.desktop': { de: 'PC-Anwendungen', en: 'PC applications' },
     'f.extension': { de: 'Browser-Extensions', en: 'Browser extensions' },
-    /* Namen der Bereiche (Übersicht und Zeitstrahl) */
+    /* Namen der Bereiche */
     'area.extension': { de: 'Browser-Extensions', en: 'Browser extensions' },
     'area.windows': { de: 'Windows & Spiele', en: 'Windows & games' },
     'area.vr': { de: 'VR', en: 'VR' },
@@ -60,7 +60,6 @@
     'd.nudge': { de: 'Gefällt dir das Projekt? Mit deiner Unterstützung können wir schneller liefern.', en: 'Like this project? With your support we can deliver faster.' },
     'd.close': { de: 'Schließen', en: 'Close' },
     'tl.now': { de: 'Heute', en: 'Today' },
-    'tl.label': { de: 'Zeitstrahl', en: 'Timeline' },
     'tl.later': { de: 'Später', en: 'Later' },
     'tl.release': { de: 'Release', en: 'Release' },
     'tl.beta': { de: 'Erste Beta', en: 'First beta' },
@@ -69,6 +68,7 @@
     'tl.releasePlusOne': { de: 'Release + 1 Update', en: 'Release + 1 update' },
     'tl.releasePlus': { de: 'Release + {n} Updates', en: 'Release + {n} updates' },
     'tl.planned': { de: 'Geplant', en: 'Planned' },
+    'tl.plannedKey': { de: 'Geplant (Zielwert)', en: 'Planned (target)' },
     'tl.version': { de: 'Version {v}', en: 'Version {v}' },
     'tl.versions': { de: 'Version {a} bis {v}', en: 'Version {a} to {v}' },
     'tl.news': { de: 'Das ist neu', en: 'What is new' },
@@ -81,8 +81,6 @@
     'tl.more': { de: 'Ebenfalls in diesem Zeitraum', en: 'Also in this period' },
     'tl.earlier': { de: 'Ältere Monate zeigen', en: 'Show earlier months' },
     'tl.newer': { de: 'Neuere Monate zeigen', en: 'Show later months' },
-    'tl.rowsMore': { de: '{n} weitere zeigen', en: 'Show {n} more' },
-    'tl.rowsLess': { de: 'Weniger Zeilen zeigen', en: 'Show fewer rows' },
     'note.new': { de: 'Neu', en: 'New' },
     'note.improved': { de: 'Verbessert', en: 'Improved' },
     'note.fixed': { de: 'Behoben', en: 'Fixed' },
@@ -113,7 +111,7 @@
   /* Reihenfolge der Arten. Neue Art: hier + Bereich unten + Farbe in style.css + Texte oben ergänzen. */
   var TYPES = ['extension', 'desktop', 'mod', 'game', 'vr', 'android'];
   var TYPE_ICON = { vr: 'vr', android: 'phone', game: 'gamepad', mod: 'gamepad', desktop: 'monitor', extension: 'puzzle' };
-  /* Ein Bereich ist ein Block in der Übersicht und eine Gruppe im Zeitstrahl. Arten ohne Eintrag bekommen einen eigenen Block am Ende. */
+  /* Ein Bereich ist ein einklappbarer Block in der Übersicht. Arten ohne Eintrag bekommen einen eigenen Block am Ende. */
   var AREAS = [
     { id: 'extension', types: ['extension'] },
     { id: 'windows', types: ['desktop', 'mod', 'game'] },
@@ -124,7 +122,8 @@
   var LIST_STEP = 20;
   var STATUS_RANK = { live: 0, beta: 1, dev: 2 };
   var IS_EDGE = /\bEdg(e|A|iOS)?\//.test(navigator.userAgent || '');
-  var state = { status: 'all', q: '', more: {}, tlSel: null, tlAll: false, tlPage: 0, tlExtra: 0 };
+  /* closed: zugeklappte Bereiche; closedNow gilt nur, solange gesucht oder gefiltert wird (dort ist erst alles offen) */
+  var state = { status: 'all', q: '', more: {}, closed: {}, closedNow: {}, tlSel: null, tlAll: false, tlPage: 0 };
   var $ = function (sel, root) { return (root || document).querySelector(sel); };
   var drawer = null;
 
@@ -169,9 +168,6 @@
     return '<span class="badge badge-' + p.status + '"><i class="dot"></i>' + esc(s('status.' + p.status)) + '</span>';
   }
   var KIND_ICON = { chrome: 'chrome', edge: 'edge', web: 'globe', github: 'github', play: 'play', meta: 'vr', soon: 'clock' };
-  /* Kurze Namen für die Buttons in den Zeilen – dass es der jeweilige Store ist, versteht man auch so */
-  var KIND_SHORT = { chrome: 'Chrome', edge: 'Edge', github: 'Download', meta: 'Meta Store' };
-  function shortLabel(a) { return KIND_SHORT[a.kind] || pick(a.label); }
   function stepper(p) {
     var html = '<ol class="stepper" aria-label="' + esc(s('stage.label')) + '">';
     for (var i = 1; i <= 4; i++) {
@@ -209,37 +205,61 @@
   }
   function areaTitle(a) { return S['area.' + a.id] ? s('area.' + a.id) : typePlural(a.id); }
 
-  /* ---------- Übersicht: je Bereich eine Liste, eine Zeile je Produkt ---------- */
-  function rowHtml(p, mixed) {
+  /* ---------- Übersicht: je Bereich eine Liste, eine Zeile je Produkt mit eigener Zeitleiste ---------- */
+  function rowHtml(p, mixed, delay) {
     var eta = p.status === 'live' ? null : parseEta(p.eta);
-    var links = availOrdered(p).filter(function (a) { return a.url; });
-    var actions = links.map(function (a) {
+    var actions = availOrdered(p).filter(function (a) { return a.url; }).map(function (a) {
       var full = esc(pick(a.label));
-      return '<a class="btn btn-sm btn-ghost" href="' + esc(a.url) + '" target="_blank" rel="noopener noreferrer" title="' + full + '" aria-label="' + esc(p.name) + ': ' + full + '">' +
-        icon(KIND_ICON[a.kind] || 'globe') + '<span>' + esc(shortLabel(a)) + '</span></a>';
+      return '<a class="act" href="' + esc(a.url) + '" target="_blank" rel="noopener noreferrer" title="' + full + '" aria-label="' + esc(p.name) + ': ' + full + '">' +
+        icon(KIND_ICON[a.kind] || 'globe') + '</a>';
     }).join('');
     var when = eta ? '<span class="row-eta">' + esc(eta.kind === 'q' ? s('eta.expected') + ' ' + etaLabel(eta) : s('eta.open')) + '</span>' : '';
-    return '<li class="row t-' + esc(p.type) + '">' + projectIcon(p) +
+    return '<li class="row t-' + esc(p.type) + (actions ? '' : ' no-act') + '"><div class="row-main">' + projectIcon(p) +
       '<div class="row-text"><div class="row-title"><h4><button type="button" class="row-open" data-open="' + esc(p.id) + '">' + esc(p.name) + '</button></h4>' +
       (mixed ? '<span class="row-type">' + esc(typeLabel(p.type)) + '</span>' : '') +
       (p.status === 'live' ? '' : badge(p) + when) + '</div>' +
       '<p>' + esc(pick(p.tagline)) + '</p></div>' +
+      '<div class="yt-track">' + cellsHtml(tlModel.lanes[p.id], tlModel.cols, delay) + '</div>' +
       (actions ? '<div class="row-actions">' + actions + '</div>' : '') +
-      icon('arrow-right', 'row-go') + '</li>';
+      icon('arrow-right', 'row-go') + '</div></li>';
   }
   /* Verfügbares zuerst, dann Beta und in Entwicklung; darin die Reihenfolge aus projects.json */
   function byStatus(a, b) { return (STATUS_RANK[a.status] - STATUS_RANK[b.status]) || ((a.order || 0) - (b.order || 0)); }
-  function areaHtml(area, items) {
+  function areaHtml(area, items, offset) {
+    var id = esc(area.id);
     var extra = state.more[area.id] || 0;
     var shown = Math.min(items.length, LIST_FIRST + extra);
     var mixed = area.types.length > 1;
-    function btn(step, label, ic) { return '<button type="button" class="btn btn-ghost btn-sm" data-list="' + esc(area.id) + '" data-step="' + step + '"><span>' + esc(s(label)) + '</span>' + icon(ic) + '</button>'; }
+    var closed = isClosed(area.id);
+    function btn(step, label, ic) { return '<button type="button" class="btn btn-ghost btn-sm" data-list="' + id + '" data-step="' + step + '"><span>' + esc(s(label)) + '</span>' + icon(ic) + '</button>'; }
     var more = (shown < items.length ? btn(1, 'list.more', 'chevron-down') : '') + (extra ? btn(-1, 'list.less', 'chevron-up') : '');
-    return '<section class="area" id="bereich-' + esc(area.id) + '" aria-labelledby="h-' + esc(area.id) + '">' +
-      '<header class="area-head"><span class="area-ico t-' + esc(area.types[0]) + '">' + icon(typeIcon(area.types[0])) + '</span>' +
-      '<h3 id="h-' + esc(area.id) + '">' + esc(areaTitle(area)) + '</h3><em>' + items.length + '</em></header>' +
-      '<ul class="rows">' + items.slice(0, shown).map(function (p) { return rowHtml(p, mixed); }).join('') + '</ul>' +
-      (more ? '<div class="show-more">' + more + '</div>' : '') + '</section>';
+    return '<section class="area' + (closed ? ' is-closed' : '') + '" id="bereich-' + id + '" aria-labelledby="h-' + id + '">' +
+      '<h3 class="area-head"><button type="button" class="area-toggle" data-toggle="' + id + '" aria-expanded="' + !closed + '" aria-controls="in-' + id + '">' +
+      '<span class="area-ico t-' + esc(area.types[0]) + '">' + icon(typeIcon(area.types[0])) + '</span>' +
+      '<span id="h-' + id + '">' + esc(areaTitle(area)) + '</span><em>' + items.length + '</em>' + icon('chevron-down', 'area-chev') + '</button></h3>' +
+      '<div class="area-body" id="in-' + id + '"' + (closed ? ' hidden' : '') + '>' +
+      '<ul class="rows">' + items.slice(0, shown).map(function (p, i) { return rowHtml(p, mixed, (offset + i) * 20); }).join('') + '</ul>' +
+      (more ? '<div class="show-more">' + more + '</div>' : '') + '</div></section>';
+  }
+
+  /* ---------- Bereiche ein- und ausklappen ---------- */
+  function isFiltered() { return state.status !== 'all' || !!state.q; }
+  function closedSet() { return isFiltered() ? state.closedNow : state.closed; }
+  function isClosed(id) { return !!closedSet()[id]; }
+  function setClosed(id, closed) {
+    if (closed) closedSet()[id] = true; else delete closedSet()[id];
+    var section = document.getElementById('bereich-' + id);
+    if (!section) return;
+    section.classList.toggle('is-closed', closed);
+    $('.area-toggle', section).setAttribute('aria-expanded', String(!closed));
+    $('.area-body', section).hidden = closed;
+    hideTip();
+    placeCaret();
+  }
+  /* #bereich-<id> in der Adresse klappt den Bereich auf */
+  function openFromAnchor(hash) {
+    var m = /^#?bereich-([\w-]+)$/.exec(hash || '');
+    if (m) setClosed(m[1], false);
   }
 
   /* ---------- Suche und Stand ---------- */
@@ -259,22 +279,24 @@
   }
   function renderList() {
     var list = projects.filter(matches);
-    var jump = '', html = '';
+    var jump = '', html = '', offset = 0;
     areaList().forEach(function (area) {
       var items = list.filter(function (p) { return area.types.indexOf(p.type) > -1; }).sort(byStatus);
       var inner = '<span class="ficon">' + icon(typeIcon(area.types[0])) + '</span>' + esc(areaTitle(area)) + '<em>' + items.length + '</em>';
       var cls = 'fchip t-' + esc(area.types[0]);
       jump += items.length ? '<a class="' + cls + '" href="#bereich-' + esc(area.id) + '">' + inner + '</a>' : '<span class="' + cls + ' is-off">' + inner + '</span>';
-      if (items.length) html += areaHtml(area, items);
+      if (items.length) { html += areaHtml(area, items, offset); offset += items.length; }
     });
     $('#jump').innerHTML = jump;
+    hideTip();
     $('#results').innerHTML = html || '<div class="empty"><p><strong>' + esc(s('empty.t')) + '</strong></p><p>' + esc(s('empty.d')) + '</p></div>';
-    var filtered = state.status !== 'all' || !!state.q;
+    $('#axis').hidden = $('#tl-legend').hidden = !list.length;
     var n = list.length;
-    $('#result-count').textContent = filtered
+    $('#result-count').textContent = isFiltered()
       ? s(n === 1 ? 'count.one' : 'count.many', { n: n }) + (state.status !== 'all' ? ' · ' + s('list.only', { x: s('status.' + state.status) }) : '')
       : '';
-    $('#reset-filters').hidden = !filtered;
+    $('#reset-filters').hidden = !isFiltered();
+    renderPanel();
   }
   /* Mehr oder weniger Zeilen in einem Bereich; der gedrückte (oder verbliebene) Button bleibt an seiner Stelle */
   function moreInList(btn) {
@@ -294,7 +316,7 @@
     var str = qs.toString();
     try { history.replaceState(null, '', location.pathname + (str ? '?' + str : '') + location.hash); } catch (e) { /* ignorieren */ }
   }
-  function update() { renderList(); syncUrl(); }
+  function update() { state.closedNow = {}; renderList(); syncUrl(); }
   /* Sprung aus den Kennzahlen: Übersicht auf einen Stand filtern und dorthin scrollen */
   function showStatus(status) {
     state.status = status; state.q = ''; $('#search').value = '';
@@ -326,8 +348,8 @@
       if (e && e.kind === 'q' && (!best || e.key < best.key)) best = e;
     });
     if (!best) return null;
-    var names = projects.filter(function (p) { var e = parseEta(p.eta); return e && e.key === best.key; }).map(function (p) { return p.name; });
-    return { label: etaLabel(best), names: names };
+    var due = projects.filter(function (p) { var e = parseEta(p.eta); return e && e.key === best.key; });
+    return { label: etaLabel(best), id: due[0].id, names: due.map(function (p) { return p.name; }) };
   }
   function renderStats() {
     function n(st) { return projects.filter(function (p) { return p.status === st; }).length; }
@@ -337,18 +359,17 @@
     }).join('');
     if (next) {
       var who = next.names.slice(0, 2).join(', ') + (next.names.length > 2 ? ' +' + (next.names.length - 2) : '');
-      html += '<li><a class="stat stat-next" href="#zeitplan"><b>' + esc(next.label) + '</b><span>' + esc(s('stat.next')) + ' · ' + esc(who) + '</span></a></li>';
+      html += '<li><button type="button" class="stat stat-next" data-open="' + esc(next.id) + '"><b>' + esc(next.label) + '</b><span>' + esc(s('stat.next')) + ' · ' + esc(who) + '</span></button></li>';
     }
     $('#hero-stats').innerHTML = html;
   }
 
-  /* ---------- Zeitstrahl: nach Bereichen, eine Zeile je Produkt, eine Spalte je Monat, dahinter die geplanten Quartale ----------
+  /* ---------- Zeitleisten: eine Spur je Produktzeile, eine Spalte je Monat, dahinter die geplanten Quartale; die Achse läuft oben mit ----------
      Daten: history.json (wann), releases.json (was ist neu), projects.json (geplante Termine).
      Zeigen nennt Produkt, Art und Datum; Klick öffnet die Neuerungen unter der Zeile; Klick auf eine Neuerung öffnet das Seitenmenü. */
   var TL_NARROW = window.matchMedia('(max-width: 719px)');
+  var TL_TIGHT = window.matchMedia('(min-width: 1000px) and (max-width: 1179px)'); /* Spur neben dem Text, aber knapp */
   var TL_NOTES = 6;   /* so viele Neuerungen zeigt das Feld vor „Alle anzeigen“ */
-  var TL_ROWS = 15;   /* so viele Zeilen stehen zuerst da */
-  var TL_MORE = 25;   /* so viele kommen je Klick dazu */
   var NOTE_ICON = { new: 'sparkles', improved: 'trend', fixed: 'wrench' };
   var NOTE_ORDER = { new: 0, improved: 1, fixed: 2 };
   var tlModel = null;
@@ -367,42 +388,33 @@
   function monthNo(date) { return date.getFullYear() * 12 + date.getMonth(); }
   function groupKey(ev) { return ev.project + '_' + ev.date.slice(0, 7); }
 
-  /* Ein Zeichen je Produkt und Monat; geplante Termine sind eigene Zeichen in derselben Zeile.
+  /* Ein Zeichen je Produkt und Monat; geplante Termine sind eigene Zeichen in derselben Spur.
+     Die Spalten zählen über alle Produkte, damit sie beim Suchen stehen bleiben.
      state.tlPage blättert in ältere Monate zurück (0 = bis heute, mit den Plänen) */
   function buildTimeline(today) {
-    var all = {}, byProject = {}, rows = [], known = {};
+    var all = {}, lanes = {}, known = {};
     projects.forEach(function (p) { known[p.id] = p; });
-    function rowOf(p) {
-      if (!byProject[p.id]) rows.push(byProject[p.id] = { p: p, cells: {}, start: null, plan: 0 });
-      return byProject[p.id];
-    }
+    function laneOf(p) { return lanes[p.id] || (lanes[p.id] = { cells: {}, start: null }); }
     events.forEach(function (ev) {
       var p = known[ev.project];
       if (!p) return;
-      var key = groupKey(ev), row = rowOf(p), month = monthNo(toDate(ev.date));
-      if (!all[key]) all[key] = row.cells['m' + month] = { key: key, p: p, list: [] };
+      var key = groupKey(ev), lane = laneOf(p), month = monthNo(toDate(ev.date));
+      if (!all[key]) all[key] = lane.cells['m' + month] = { key: key, p: p, list: [] };
       all[key].list.push(ev);
-      if (row.start === null) row.start = month;
+      if (lane.start === null) lane.start = month;
     });
     var quarters = {}, later = false;
     projects.forEach(function (p) {
       var e = parseEta(p.eta);
       if (!e) return;
       var node = all['plan_' + p.id] = { key: 'plan_' + p.id, p: p, eta: e, planned: true };
-      var row = rowOf(p);
-      if (e.kind === 'q') { quarters[e.key] = e; row.cells['q' + e.key] = node; row.plan = e.key; }
-      else { later = true; row.cells.later = node; row.plan = 99999; }
-    });
-    /* Je Bereich: Veröffentlichtes in der Reihenfolge des ersten Releases, dahinter reine Pläne nach Termin */
-    var order = areaList().map(function (a) { return a.id; });
-    function areaPos(row) { return order.indexOf(areaOf(row.p.type).id); }
-    rows.sort(function (a, b) {
-      return (areaPos(a) - areaPos(b)) || ((a.start === null) - (b.start === null)) || (a.start === null ? a.plan - b.plan : 0);
+      if (e.kind === 'q') { quarters[e.key] = e; laneOf(p).cells['q' + e.key] = node; }
+      else { later = true; laneOf(p).cells.later = node; }
     });
 
     var now = monthNo(today);
-    var first = rows.reduce(function (m, r) { return r.start === null ? m : Math.min(m, r.start); }, now);
-    var span = TL_NARROW.matches ? 9 : 12; /* so viele Monate stehen nebeneinander */
+    var first = Object.keys(lanes).reduce(function (m, id) { return lanes[id].start === null ? m : Math.min(m, lanes[id].start); }, now);
+    var span = TL_NARROW.matches || TL_TIGHT.matches ? 9 : 12; /* so viele Monate stehen nebeneinander */
     var pages = Math.ceil((now - first + 1) / span);
     state.tlPage = Math.max(0, Math.min(state.tlPage, pages - 1));
     var to = now - state.tlPage * span;
@@ -411,27 +423,8 @@
     if (!state.tlPage) {
       Object.keys(quarters).sort().forEach(function (k) { cols.push({ key: 'q' + k, eta: quarters[k] }); });
       if (later) cols.push({ key: 'later' });
-    } else {
-      rows = rows.filter(function (r) { return r.start !== null && r.start <= to; });
     }
-    return { rows: limitRows(rows, to, TL_ROWS + state.tlExtra), found: rows.length, cols: cols, nodes: all, pages: pages, today: today };
-  }
-
-  /* Passen nicht alle Zeilen hin, bleiben die mit dem Ereignis oder Termin nahe am rechten Monat `to`; die Reihenfolge bleibt */
-  function limitRows(rows, to, max) {
-    if (rows.length <= max) return rows;
-    function distance(row) {
-      return Object.keys(row.cells).reduce(function (min, key) {
-        var n = row.cells[key];
-        var month = !n.planned ? +key.slice(1) : n.eta.kind === 'q' ? n.eta.year * 12 + (n.eta.q - 1) * 3 : Infinity;
-        if (state.tlPage && (n.planned || month > to)) return min;
-        return Math.min(min, Math.abs(month - to));
-      }, Infinity);
-    }
-    var keep = rows.map(function (r, i) { return { i: i, d: distance(r), start: r.start || 0 }; })
-      .sort(function (a, b) { return (a.d - b.d) || (b.start - a.start) || (a.i - b.i); })
-      .slice(0, max).map(function (k) { return k.i; }).sort(function (a, b) { return a - b; });
-    return keep.map(function (i) { return rows[i]; });
+    return { lanes: lanes, cols: cols, nodes: all, pages: pages, today: today };
   }
 
   function isRelease(n) { return !n.planned && n.list[0].kind === 'first'; }
@@ -495,9 +488,8 @@
     } else {
       body = '<p class="yt-text">' + esc(s('tl.noNotes')) + '</p>';
     }
-    return '<header class="yt-panel-head">' + projectIcon(n.p) +
-      '<div><h3>' + esc(n.p.name) + '</h3><p>' + kindPill(n) + '<span>' + esc(nodeWhen(n)) + '</span>' +
-      (nodeVersions(n) ? '<span>' + esc(nodeVersions(n)) + '</span>' : '') + '</p></div>' +
+    return '<header class="yt-panel-head"><p>' + kindPill(n) + '<span>' + esc(nodeWhen(n)) + '</span>' +
+      (nodeVersions(n) ? '<span>' + esc(nodeVersions(n)) + '</span>' : '') + '</p>' +
       '<button type="button" class="icon-btn" data-tl-close aria-label="' + esc(s('d.close')) + '">' + icon('x') + '</button></header>' +
       body +
       '<footer class="yt-panel-foot"><button type="button" class="link-btn" data-open="' + esc(n.p.id) + '">' + esc(s('tl.about', { name: n.p.name })) + icon('arrow-right') + '</button></footer>';
@@ -532,98 +524,82 @@
     }).join('');
   }
 
-  /* Die Linie einer Zeile läuft vom ersten Release bis heute */
-  function cellsHtml(row, cols, delay) {
+  /* Die Linie einer Spur läuft vom ersten Release bis heute */
+  function cellsHtml(lane, cols, delay) {
     return cols.map(function (c, i) {
-      var line = c.date && row.start !== null && c.month >= row.start;
-      var n = row.cells[c.key];
-      return '<div class="yt-cell' + colClass(cols, i) + (line ? ' has-line' + (c.month === row.start ? ' is-start' : '') : '') + '">' +
+      var line = lane && c.date && lane.start !== null && c.month >= lane.start;
+      var n = lane && lane.cells[c.key];
+      return '<div class="yt-cell' + colClass(cols, i) + (line ? ' has-line' + (c.month === lane.start ? ' is-start' : '') : '') + '">' +
         (n ? nodeHtml(n, delay + i * 30) : '') + '</div>';
     }).join('');
   }
 
-  function lanesHtml(model) {
-    var html = '<div class="yt-lanes"><div class="yt-row yt-head" aria-hidden="true"><span class="yt-corner"></span><div class="yt-track">' + headHtml(model) + '</div></div>';
-    var group = null;
-    model.rows.forEach(function (row, r) {
-      var p = row.p, area = areaOf(p.type);
-      if (area.id !== group) {
-        group = area.id;
-        html += '<div class="yt-row yt-group"><span class="yt-area">' + esc(areaTitle(area)) + '</span><div class="yt-track" aria-hidden="true">' +
-          model.cols.map(function (c, i) { return '<div class="yt-cell' + colClass(model.cols, i) + '"></div>'; }).join('') + '</div></div>';
-      }
-      html += '<div class="yt-row"><button type="button" class="yt-name" data-open="' + esc(p.id) + '" title="' + esc(p.name) + '">' +
-        projectIcon(p) + '<span>' + esc(p.shortName || p.name) + '</span></button>' +
-        '<div class="yt-track">' + cellsHtml(row, model.cols, r * 20) + '</div></div>';
-    });
-    return html + '<div class="yt-tip" role="tooltip" hidden></div></div>';
-  }
-
-  function pagerHtml(model) {
-    function btn(attr, label) { return '<button type="button" class="link-btn" ' + attr + '>' + esc(label) + '</button>'; }
-    var rest = model.found - model.rows.length;
-    var html = (rest > 0 ? btn('data-tl-rows="1"', s('tl.rowsMore', { n: Math.min(TL_MORE, rest) })) : '') +
-      (state.tlExtra && model.found > TL_ROWS ? btn('data-tl-rows="-1"', s('tl.rowsLess')) : '') +
-      (state.tlPage < model.pages - 1 ? btn('data-tl-page="1"', s('tl.earlier')) : '') +
-      (state.tlPage > 0 ? btn('data-tl-page="-1"', s('tl.newer')) : '');
-    return html ? '<div class="yt-pager">' + html + '</div>' : '';
-  }
-
-  function moreRows(btn) {
-    var step = +btn.getAttribute('data-tl-rows'), top = btn.getBoundingClientRect().top;
-    state.tlExtra = step > 0 ? state.tlExtra + TL_MORE : 0;
-    renderTimeline();
-    var next = $('[data-tl-rows="' + step + '"]') || $('[data-tl-rows]');
-    if (!next) return;
-    next.focus({ preventScroll: true });
-    /* Beim Zuklappen rutscht die Seite nach oben: Button an derselben Stelle halten */
-    if (step < 0) window.scrollBy({ top: next.getBoundingClientRect().top - top, behavior: 'instant' });
-  }
-
-  var tlRendered = false;
-  function renderTimeline() {
-    var box = $('#timeline');
-    tlModel = buildTimeline(new Date());
-    if (state.tlSel && !tlModel.nodes[state.tlSel]) state.tlSel = null;
-    box.setAttribute('aria-label', s('tl.label'));
-    box.classList.toggle('is-updating', tlRendered); /* beim Filtern nicht jedes Mal neu einblenden */
-    tlRendered = true;
-    box.innerHTML = (tlModel.found ? lanesHtml(tlModel) : '<div class="yt-empty"><p><strong>' + esc(s('empty.t')) + '</strong></p><p>' + esc(s('empty.d')) + '</p></div>') +
-      pagerHtml(tlModel) + '<div class="yt-panel" id="tl-panel" hidden></div>';
-    $('#tl-legend').innerHTML = [['is-release', 'rocket', 'tl.release'], ['is-update', 'refresh', 'tl.update'], ['is-planned', 'clock', 'tl.planned']].map(function (l) {
+  function legendHtml() {
+    return [['is-release', 'rocket', 'tl.release'], ['is-update', 'refresh', 'tl.update'], ['is-planned', 'clock', 'tl.plannedKey']].map(function (l) {
       return '<li><i class="yt-mark ' + l[0] + '">' + icon(l[1]) + '</i>' + esc(s(l[2])) + '</li>';
     }).join('');
-    renderPanel();
+  }
+  function pagerHtml(model) {
+    function btn(step, label) { return '<button type="button" class="link-btn" data-tl-page="' + step + '">' + esc(s(label)) + '</button>'; }
+    var html = (state.tlPage < model.pages - 1 ? btn(1, 'tl.earlier') : '') + (state.tlPage > 0 ? btn(-1, 'tl.newer') : '');
+    return html ? '<div class="yt-pager">' + html + '</div>' : '';
+  }
+  /* Zeitachse über allen Bereichen: links Legende (und Blättern), rechts die Monate genau über den Spuren */
+  function renderAxis() {
+    /* „Heute“ und „Später“ brauchen mehr Platz als ein Monatsname; schmal stehen dort nur Zeichen */
+    $('#zeitplan').style.setProperty('--yt-cols', tlModel.cols.map(function (c) {
+      return 'minmax(0, ' + (!TL_NARROW.matches && (c.now || c.key === 'later') ? 1.4 : 1) + 'fr)';
+    }).join(' '));
+    $('#axis').innerHTML = '<div class="ax-corner"><ul class="yt-legend">' + legendHtml() + '</ul>' + pagerHtml(tlModel) + '</div>' +
+      '<div class="yt-track" aria-hidden="true">' + headHtml(tlModel) + '</div>';
+    $('#tl-legend').innerHTML = legendHtml(); /* schmal steht die Legende unter der Liste */
+  }
+
+  var boardShown = false;
+  function renderBoard() {
+    tlModel = buildTimeline(new Date());
+    if (state.tlSel && !tlModel.nodes[state.tlSel]) state.tlSel = null;
+    renderAxis();
+    renderList();
+    /* Die Zeichen blenden nur beim ersten Aufbau ein, nicht bei jedem Filtern */
+    if (!boardShown) setTimeout(function () { $('#zeitplan').classList.add('is-updating'); }, 900);
+    boardShown = true;
   }
   function turnPage(step) {
     state.tlPage += step;
     state.tlSel = null;
-    renderTimeline();
+    renderBoard();
     var btn = $('[data-tl-page="' + step + '"]') || $('[data-tl-page]');
     if (btn) btn.focus({ preventScroll: true });
   }
 
-  /* Feld mit den Neuerungen des gewählten Zeichens, direkt unter dessen Zeile (ohne den Zeitstrahl neu aufzubauen, damit der Fokus bleibt) */
+  /* Feld mit den Neuerungen des gewählten Zeichens, in dessen Zeile (ohne die Liste neu aufzubauen, damit der Fokus bleibt) */
   function renderPanel() {
-    var box = $('#timeline'), panel = $('#tl-panel');
     var n = state.tlSel && tlModel.nodes[state.tlSel];
     var sel = null;
-    box.querySelectorAll('[data-tl-node]').forEach(function (btn) {
+    $('#results').querySelectorAll('[data-tl-node]').forEach(function (btn) {
       var on = !!n && btn.getAttribute('data-tl-node') === n.key;
       if (on) sel = btn;
       btn.classList.toggle('sel', on);
       btn.setAttribute('aria-expanded', String(on));
     });
-    panel.hidden = !sel;
-    if (!sel) { panel.innerHTML = ''; return; }
+    var panel = $('#tl-panel'), row = sel && sel.closest('.row');
+    if (panel && panel.parentNode !== row) { panel.remove(); panel = null; }
+    if (!row) return;
+    if (!panel) {
+      panel = document.createElement('div');
+      panel.className = 'yt-panel';
+      panel.id = 'tl-panel';
+      panel.setAttribute('role', 'region');
+      row.appendChild(panel);
+    }
+    panel.setAttribute('aria-label', n.p.name);
     panel.innerHTML = panelHtml(n);
-    var row = sel.closest('.yt-row');
-    row.parentNode.insertBefore(panel, row.nextSibling);
     placeCaret();
   }
   function placeCaret() {
     var panel = $('#tl-panel'), btn = $('.yt-node.sel');
-    if (!panel || panel.hidden || !btn) return;
+    if (!panel || !btn) return;
     var b = btn.getBoundingClientRect(), p = panel.getBoundingClientRect();
     panel.style.setProperty('--caret', Math.max(22, Math.min(p.width - 22, b.left + b.width / 2 - p.left)).toFixed(1) + 'px');
   }
@@ -632,7 +608,8 @@
     state.tlAll = false;
     hideTip();
     renderPanel();
-    if (state.tlSel) $('#tl-panel').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    var panel = $('#tl-panel');
+    if (panel) panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }
   function closePanel() {
     var key = state.tlSel;
@@ -643,32 +620,34 @@
   }
 
   function showTip(btn) {
-    var lanes = btn.closest('.yt-lanes');
+    var board = $('#zeitplan'), tip = $('.yt-tip', board);
     var n = tlModel.nodes[btn.getAttribute('data-tl-node')];
-    if (!lanes || !n) return;
-    var tip = $('.yt-tip', lanes);
+    if (!n) return;
     tip.innerHTML = '<b>' + esc(n.p.name) + '</b>' + kindPill(n) + '<span>' + esc(nodeWhen(n)) + '</span>';
     tip.hidden = false;
-    var b = btn.getBoundingClientRect(), box = lanes.getBoundingClientRect();
-    var half = tip.offsetWidth / 2, top = b.top - box.top;
+    var b = btn.getBoundingClientRect(), box = board.getBoundingClientRect();
+    var half = tip.offsetWidth / 2;
     tip.style.left = Math.max(half, Math.min(box.width - half, b.left - box.left + b.width / 2)) + 'px';
-    var above = top - tip.offsetHeight - 10;
-    tip.style.top = (above >= -30 ? above : top + b.height + 10) + 'px';
+    /* über dem Zeichen, außer dort liegt schon die mitlaufende Achse */
+    var above = b.top - tip.offsetHeight - 10;
+    tip.style.top = (above >= $('#axis').getBoundingClientRect().bottom - 6 ? above : b.bottom + 10) - box.top + 'px';
   }
   function hideTip() { var tip = $('.yt-tip'); if (tip) tip.hidden = true; }
 
   function bindTimeline() {
-    var box = $('#timeline');
-    box.addEventListener('pointerover', function (e) {
+    var board = $('#zeitplan');
+    board.addEventListener('pointerover', function (e) {
       var btn = e.target.closest('.yt-node');
       if (btn && e.pointerType !== 'touch') showTip(btn);
     });
-    box.addEventListener('pointerout', function (e) { if (e.target.closest('.yt-node')) hideTip(); });
-    box.addEventListener('focusin', function (e) { if (e.target.matches('.yt-node:focus-visible')) showTip(e.target); });
-    box.addEventListener('focusout', hideTip);
-    box.addEventListener('keydown', function (e) { if (e.key === 'Escape' && state.tlSel) closePanel(); });
-    /* schmal stehen weniger Monate nebeneinander */
-    if (TL_NARROW.addEventListener) TL_NARROW.addEventListener('change', function () { if (data) renderTimeline(); });
+    board.addEventListener('pointerout', function (e) { if (e.target.closest('.yt-node')) hideTip(); });
+    board.addEventListener('focusin', function (e) { if (e.target.matches('.yt-node:focus-visible')) showTip(e.target); });
+    board.addEventListener('focusout', hideTip);
+    board.addEventListener('keydown', function (e) { if (e.key === 'Escape' && state.tlSel) closePanel(); });
+    /* je nach Breite stehen unterschiedlich viele Monate nebeneinander */
+    [TL_NARROW, TL_TIGHT].forEach(function (mq) {
+      if (mq.addEventListener) mq.addEventListener('change', function () { if (data) renderBoard(); });
+    });
     window.addEventListener('resize', placeCaret);
   }
 
@@ -800,8 +779,7 @@
   function renderAll() {
     if (!data) return;
     renderStats();
-    renderList();
-    renderTimeline();
+    renderBoard();
     var d = $('#drawer');
     if (d && d.open && d.dataset.pid) openProject(d.dataset.pid, true);
     else if (d && d.open && d.dataset.note) openChange(d.dataset.note);
@@ -816,6 +794,10 @@
     document.addEventListener('click', function (e) {
       var open = e.target.closest('[data-open]');
       if (open) { openProject(open.getAttribute('data-open')); return; }
+      var toggle = e.target.closest('[data-toggle]');
+      if (toggle) { setClosed(toggle.getAttribute('data-toggle'), toggle.getAttribute('aria-expanded') === 'true'); return; }
+      var chip = e.target.closest('#jump a');
+      if (chip) { openFromAnchor(chip.hash); return; } /* der Browser springt danach selbst */
       var more = e.target.closest('[data-list]');
       if (more) { moreInList(more); return; }
       var tag = e.target.closest('[data-tag]');
@@ -827,8 +809,6 @@
       if (e.target.closest('[data-tl-close]')) { closePanel(); return; }
       var page = e.target.closest('[data-tl-page]');
       if (page) { turnPage(+page.getAttribute('data-tl-page')); return; }
-      var tlr = e.target.closest('[data-tl-rows]');
-      if (tlr) { moreRows(tlr); return; }
       if (e.target.closest('[data-tl-all]')) { state.tlAll = !state.tlAll; renderPanel(); $('[data-tl-all]').focus({ preventScroll: true }); return; }
       var st = e.target.closest('[data-stat]');
       if (st) showStatus(st.getAttribute('data-stat'));
@@ -840,13 +820,13 @@
       $('#search').value = '';
       update();
     });
-    window.addEventListener('hashchange', openFromHash);
+    window.addEventListener('hashchange', function () { openFromAnchor(location.hash); openFromHash(); });
   }
 
   function start() {
     bind();
     function load(url) { return fetch(url, { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }); }
-    /* Ohne Verlauf oder Neuerungen bleibt die Seite nutzbar: der Zeitstrahl zeigt dann weniger */
+    /* Ohne Verlauf oder Neuerungen bleibt die Seite nutzbar: die Zeitleisten zeigen dann weniger */
     Promise.all([load('projects.json'), load('history.json').catch(function () { return { events: [] }; }), load('releases.json').catch(function () { return { notes: {} }; })])
       .then(function (loaded) {
         var json = loaded[0];
@@ -859,7 +839,7 @@
         renderAll();
         syncSupport();
         syncUrl();
-        /* Die Abschnitte entstehen erst jetzt: Sprungziele (Bereich, Zeitplan, Über uns) noch einmal anfahren */
+        /* Die Liste entsteht erst jetzt: Sprungziele (Bereich, Zeitleisten, Über uns) noch einmal anfahren */
         var anchor = area || (/^#(?!projekt-)[\w-]+$/.test(location.hash) ? location.hash.slice(1) : '');
         var target = anchor && document.getElementById(anchor);
         if (target) target.scrollIntoView({ behavior: 'instant' });

@@ -21,11 +21,11 @@ Zweisprachig (DE/EN), statisch, ohne Build-Schritt.
 Die Seite zeigt auf einen Blick, was es schon gibt, woran gearbeitet wird und wann es fertig wird. Läuft als statische Seite auf
 [GitHub Pages](https://exus541.github.io/portfolio/), ohne Framework und ohne Build-Schritt.
 
-- **Eine Datenquelle:** Alle Projekte stehen in [`projects.json`](projects.json). Produktliste, Zeitplan, Detailfenster und Kennzahlen rendern sich daraus.
-- **Nach Bereichen:** Browser-Extensions, Windows & Spiele, VR und Android, je Produkt eine Zeile mit Stand und Store-Links. Eine Sprungleiste führt zu den Bereichen.
-- **Zeitstrahl:** dieselben Bereiche, eine Zeile je Produkt, mit einem Symbol je Monat aus [`history.json`](history.json), dahinter Heute und die geplanten Termine. Zeigen nennt Titel, Datum und Art, ein Klick die Neuerungen aus [`releases.json`](releases.json), ein Klick auf eine Neuerung öffnet das Seitenmenü mit allen Details.
+- **Eine Datenquelle:** Alle Projekte stehen in [`projects.json`](projects.json). Produktliste, Zeitleisten, Detailfenster und Kennzahlen rendern sich daraus.
+- **Nach Bereichen:** Browser-Extensions, Windows & Spiele, VR und Android, je Produkt eine Zeile mit Stand, eigener Zeitleiste und Store-Links als Symbole. Die Bereiche lassen sich ein- und ausklappen, eine Sprungleiste führt hin.
+- **Zeitleisten:** eine Zeitachse läuft beim Scrollen oben mit; darunter steht in jeder Zeile ein Symbol je Monat aus [`history.json`](history.json), dahinter Heute und die geplanten Termine. Zeigen nennt Titel, Datum und Art, ein Klick die Neuerungen aus [`releases.json`](releases.json), ein Klick auf eine Neuerung öffnet das Seitenmenü mit allen Details.
 - **Zweisprachig:** Deutsch und Englisch. Die Sprache folgt der Browser-Einstellung und lässt sich umschalten.
-- **Suchen:** nach Name, Funktion oder Tag; die Kennzahlen oben filtern nach Stand. Direktlinks wie `?typ=vr`, `?q=steam`, `#bereich-vr` oder `#projekt-nestwise`.
+- **Suchen:** nach Name, Funktion oder Tag; die Kennzahlen oben filtern nach Stand. Direktlinks wie `?typ=vr`, `?q=steam`, `#bereich-vr`, `#zeitplan` oder `#projekt-nestwise`.
 - **Store-Links:** Chrome Web Store und Edge Add-ons. Wer die Seite in Edge öffnet, sieht den Edge-Link zuerst.
 - **Gut zu finden und zu teilen:** Beschreibungen, Canonical-Links, Open Graph, strukturierte Daten (JSON-LD) und Sitemap.
 - **Automatisch aktuell:** Neue Versionen der Extensions tragen sich per GitHub Actions in den Changelog ein.
@@ -34,12 +34,12 @@ Die Seite zeigt auf einen Blick, was es schon gibt, woran gearbeitet wird und wa
 ## Aufbau
 
 ```text
-index.html, main.js     Startseite und Logik (Bereiche, Suche, Detailfenster)
+index.html, main.js     Startseite und Logik (Bereiche, Zeitleisten, Suche, Detailfenster)
 site.js                 gemeinsam: Sprache DE/EN, Icons, Kopfzeile
 style.css               Design (Farben als Variablen ganz oben)
 projects.json           Daten aller Projekte, Spenden- und Social-Links
-history.json            Verlauf für den Zeitstrahl (Quellen automatisch, Rest von Hand)
-releases.json           Neuerungen je Version für den Zeitstrahl (neue Versionen automatisch, von Hand verfeinerbar)
+history.json            Verlauf für die Zeitleisten (Quellen automatisch, Rest von Hand)
+releases.json           Neuerungen je Version für die Zeitleisten (neue Versionen automatisch, von Hand verfeinerbar)
 changelog.json          Versionsverlauf der Extensions (automatisch)
 details/                Detailseiten der Extensions
 roadmap.html            Feature-Wünsche (Daten: roadmap-data.json)
