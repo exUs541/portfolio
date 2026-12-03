@@ -479,6 +479,16 @@
       ],
       "timestamp": "2026-12-02T19:16:33.635774Z",
       "posted": false
+    },
+    {
+      "extension_name": "Rename-Tabs",
+      "display_name": "Rename Tabs & Change Tab Icons: TabMaster",
+      "version": "1.2.1",
+      "commits": [
+        "09bb96c TabMaster 1.2.1: new popup header, footer and icon buttons (#5)\nperf: Cleaner popup with a power button and icon buttons"
+      ],
+      "timestamp": "2026-12-03T15:28:14.714926Z",
+      "posted": false
     }
   ]
 }

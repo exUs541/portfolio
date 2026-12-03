@@ -132,6 +132,7 @@
     {"project": "sammodern", "date": "2026-11-27", "version": "8.0.0", "kind": "first"},
     {"project": "sapsignavio", "date": "2026-11-28", "version": "1.9.1.11", "kind": "update"},
     {"project": "ytfilter", "date": "2026-11-28", "version": "4.5.2", "kind": "update"},
-    {"project": "clueautomation", "date": "2026-11-29", "version": "0.6.1", "kind": "first"}
+    {"project": "clueautomation", "date": "2026-11-29", "version": "0.6.1", "kind": "first"},
+    {"project": "tabmaster", "date": "2026-12-03", "version": "1.2.1", "kind": "update"}
   ]
 }
