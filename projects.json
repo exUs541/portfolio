@@ -535,23 +535,29 @@
       "icon": "assets/projects/sapsignavio-icon.webp",
       "preview": "assets/projects/sapsignavio-preview.webp",
       "tagline": {
-        "de": "Zwischen Collaboration Hub und Process Manager wechseln – im selben Ordner oder Modell.",
-        "en": "Switch between Collaboration Hub and Process Manager – staying in the same folder or model."
+        "de": "Zeitsparende Werkzeuge für SAP Signavio – Navigation, BPMN-Modellierung und Glossar.",
+        "en": "Time-saving tools for SAP Signavio – navigation, BPMN modelling and the Dictionary."
       },
       "description": {
-        "de": "Ohne die Erweiterung landest du beim Wechsel zwischen den SAP-Signavio-Umgebungen wieder im Stammverzeichnis. Die Funktion Quick Switch behält deinen aktuellen Ordner- oder Modellkontext bei.",
-        "en": "Without the extension, switching between the SAP Signavio environments sends you back to the root directory. Its Quick Switch feature keeps your current folder or model context."
+        "de": "Ergänzt Process Manager, Collaboration Hub, Process Governance und das Dictionary (Glossar): Beim Wechsel zwischen den Anwendungen behältst du deinen Platz, siehst die Attribute in BPMN-Diagrammen auf einen Blick und pflegst das Glossar mit weniger Klicks. Unabhängiges Projekt, nicht mit der SAP SE verbunden.",
+        "en": "Adds tools to Process Manager, Collaboration Hub, Process Governance and the Dictionary (Glossary): keep your place when you switch tools, see the attributes in BPMN diagrams at a glance and maintain your glossary with fewer clicks. Independent project, not affiliated with SAP SE."
       },
       "features": {
         "de": [
-          "Umgebung wechseln, ohne den Pfad zu verlieren",
-          "Zusätzliche Links im App-Launcher (3×3-Menü)",
-          "Keine Einrichtung und keine Tenant-ID nötig"
+          "Quick Switch zwischen Collaboration Hub und Process Manager, im selben Ordner oder Modell",
+          "Alle gepflegten Attribute direkt in den Aktivitätskarten anzeigen",
+          "Excel-Schnellimport in den Quick Modeler mit automatischer Spaltenzuordnung",
+          "Glossar: korrekte Kategoriezähler, Dubletten hervorheben, leichter zusammenführen",
+          "Process Governance: stabiler Zoom und einklappbare Workflow-Gruppen",
+          "Jede Funktion einzeln schaltbar, kein Tracking, läuft nur auf signavio.com"
         ],
         "en": [
-          "Switch environments without losing your path",
-          "Extra links in the native app launcher (3×3 menu)",
-          "No setup and no tenant ID required"
+          "Quick Switch between Collaboration Hub and Process Manager, in the same folder or model",
+          "See all maintained attributes right inside the activity cards",
+          "Excel Quick Import into the Quick Modeler with automatic column matching",
+          "Dictionary: accurate category counts, duplicate highlighting, easier merging",
+          "Process Governance: stable zoom and collapsible workflow groups",
+          "A switch for every feature, no tracking, runs only on signavio.com"
         ]
       },
       "platforms": { "de": ["Chrome & Chromium-Browser"], "en": ["Chrome & Chromium browsers"] },
