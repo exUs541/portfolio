@@ -488,8 +488,8 @@
       "type": "extension",
       "status": "live",
       "stage": 4,
-      "name": "YouTube Channel Blocker & Video Filter",
-      "shortName": "YouTube Blocker",
+      "name": "YT Filter",
+      "shortName": "YT Filter",
       "icon": "assets/projects/ytfilter-icon.webp",
       "preview": "assets/projects/ytfilter-preview.webp",
       "tagline": {
@@ -530,7 +530,7 @@
       "type": "extension",
       "status": "live",
       "stage": 4,
-      "name": "SAP Signavio Quick Switch",
+      "name": "Enhancement Suite for SAP Signavio",
       "shortName": "SAP Signavio",
       "icon": "assets/projects/sapsignavio-icon.webp",
       "preview": "assets/projects/sapsignavio-preview.webp",
@@ -539,8 +539,8 @@
         "en": "Switch between Collaboration Hub and Process Manager – staying in the same folder or model."
       },
       "description": {
-        "de": "Ohne die Erweiterung landest du beim Wechsel zwischen den SAP-Signavio-Umgebungen wieder im Stammverzeichnis. Quick Switch behält deinen aktuellen Ordner- oder Modellkontext bei.",
-        "en": "Without the extension, switching between the SAP Signavio environments sends you back to the root directory. Quick Switch keeps your current folder or model context."
+        "de": "Ohne die Erweiterung landest du beim Wechsel zwischen den SAP-Signavio-Umgebungen wieder im Stammverzeichnis. Die Funktion Quick Switch behält deinen aktuellen Ordner- oder Modellkontext bei.",
+        "en": "Without the extension, switching between the SAP Signavio environments sends you back to the root directory. Its Quick Switch feature keeps your current folder or model context."
       },
       "features": {
         "de": [
