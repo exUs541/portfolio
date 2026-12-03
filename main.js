@@ -1,4 +1,4 @@
-/* exUs541 – Startseite: Projekt-Übersicht, Filter, Detail-Panel, Zeitplan */
+/* exUs541 – Startseite: Produkte nach Bereichen, Suche, Detail-Panel, Zeitplan */
 (function () {
   'use strict';
 
@@ -17,37 +17,26 @@
     'type.mod': { de: 'PC-Spiel-Mod', en: 'PC game mod' },
     'type.desktop': { de: 'PC-Anwendung', en: 'PC application' },
     'type.extension': { de: 'Browser-Extension', en: 'Browser extension' },
-    'f.all': { de: 'Alle', en: 'All' },
     'f.vr': { de: 'VR-Apps', en: 'VR apps' },
     'f.android': { de: 'Android-Apps', en: 'Android apps' },
     'f.game': { de: 'PC-Spiele', en: 'PC games' },
     'f.mod': { de: 'Spiele-Mods', en: 'Game mods' },
     'f.desktop': { de: 'PC-Anwendungen', en: 'PC applications' },
     'f.extension': { de: 'Browser-Extensions', en: 'Browser extensions' },
-    /* Kurze Namen der Bereiche im Netz */
+    /* Namen der Bereiche (Übersicht und Zeitstrahl) */
+    'area.extension': { de: 'Browser-Extensions', en: 'Browser extensions' },
+    'area.windows': { de: 'Windows & Spiele', en: 'Windows & games' },
     'area.vr': { de: 'VR', en: 'VR' },
     'area.android': { de: 'Android', en: 'Android' },
-    'area.desktop': { de: 'Windows', en: 'Windows' },
-    'net.rest': { de: '{n} weitere in {name} – in der Übersicht zeigen', en: '{n} more in {name} – show in the overview' },
-    'net.restShort': { de: 'weitere zeigen', en: 'show more' },
-    'net.area.one': { de: '{name}: {n} Projekt – klicken, um es offen zu halten', en: '{name}: {n} project – click to keep it open' },
-    'net.area.many': { de: '{name}: {n} Projekte – klicken, um sie offen zu halten', en: '{name}: {n} projects – click to keep them open' },
-    'tags.more': { de: 'Alle Tags ({n})', en: 'All tags ({n})' },
-    'tags.less': { de: 'Weniger Tags', en: 'Fewer tags' },
-    'd.tags': { de: 'Tags', en: 'Tags' },
     'stat.live': { de: 'Verfügbar', en: 'Available' },
     'stat.beta': { de: 'Beta', en: 'Beta' },
     'stat.dev': { de: 'In Entwicklung', en: 'In development' },
     'stat.next': { de: 'Nächster Release', en: 'Next release' },
-    'g.works.t': { de: 'In Arbeit', en: 'In the works' },
-    'g.works.d': { de: 'Apps, die gerade entstehen – mit aktuellem Stand und geplantem Termin.', en: 'Apps taking shape right now – with current status and planned date.' },
-    'g.live.t': { de: 'Heute verfügbar', en: 'Available today' },
-    'g.live.d': { de: 'Fertige Lösungen, die du sofort nutzen kannst.', en: 'Finished solutions you can use right away.' },
-    'live.more': { de: 'Mehr anzeigen', en: 'Show more' },
-    'live.less': { de: 'Weniger anzeigen', en: 'Show less' },
+    'list.more': { de: 'Mehr anzeigen', en: 'Show more' },
+    'list.less': { de: 'Weniger anzeigen', en: 'Show less' },
+    'list.only': { de: 'nur „{x}“', en: '“{x}” only' },
     'count.one': { de: '{n} Lösung', en: '{n} solution' },
     'count.many': { de: '{n} Lösungen', en: '{n} solutions' },
-    'details': { de: 'Details', en: 'Details' },
     'eta.expected': { de: 'Voraussichtlich', en: 'Expected' },
     'eta.open': { de: 'Termin offen', en: 'Date open' },
     'eta.openLong': { de: 'Noch kein fester Termin', en: 'No fixed date yet' },
@@ -92,7 +81,6 @@
     'tl.more': { de: 'Ebenfalls in diesem Zeitraum', en: 'Also in this period' },
     'tl.earlier': { de: 'Ältere Monate zeigen', en: 'Show earlier months' },
     'tl.newer': { de: 'Neuere Monate zeigen', en: 'Show later months' },
-    'tl.countPart': { de: 'Die {shown} aktuellsten von {n} Lösungen', en: 'The {shown} most current of {n} solutions' },
     'tl.rowsMore': { de: '{n} weitere zeigen', en: 'Show {n} more' },
     'tl.rowsLess': { de: 'Weniger Zeilen zeigen', en: 'Show fewer rows' },
     'note.new': { de: 'Neu', en: 'New' },
@@ -122,15 +110,21 @@
   var projects = [];
   var events = []; /* Verlauf aus history.json, nach Datum sortiert */
   var notes = {}; /* Neuerungen je Projekt aus releases.json */
-  /* Reihenfolge = Reihenfolge der Filter und Abschnitte. Neue Art: hier + Farbe in style.css + Texte oben ergänzen. */
-  var TYPES = ['vr', 'android', 'game', 'mod', 'desktop', 'extension'];
+  /* Reihenfolge der Arten. Neue Art: hier + Bereich unten + Farbe in style.css + Texte oben ergänzen. */
+  var TYPES = ['extension', 'desktop', 'mod', 'game', 'vr', 'android'];
   var TYPE_ICON = { vr: 'vr', android: 'phone', game: 'gamepad', mod: 'gamepad', desktop: 'monitor', extension: 'puzzle' };
-  var TAGS_COLLAPSED = 8;
-  var NET_LEAVES = 8; /* so viele Plätze hat ein Bereich im Netz höchstens; reicht das nicht, führt der letzte zur gefilterten Übersicht */
-  var NET_TOTAL = 18; /* so viele Plätze haben alle Bereiche zusammen; sonst überlappen sie im Netz */
+  /* Ein Bereich ist ein Block in der Übersicht und eine Gruppe im Zeitstrahl. Arten ohne Eintrag bekommen einen eigenen Block am Ende. */
+  var AREAS = [
+    { id: 'extension', types: ['extension'] },
+    { id: 'windows', types: ['desktop', 'mod', 'game'] },
+    { id: 'vr', types: ['vr'] },
+    { id: 'android', types: ['android'] }
+  ];
+  var LIST_FIRST = 10; /* so viele Zeilen zeigt ein Bereich zuerst, damit die Seite auch mit sehr vielen Projekten kurz bleibt */
+  var LIST_STEP = 20;
+  var STATUS_RANK = { live: 0, beta: 1, dev: 2 };
   var IS_EDGE = /\bEdg(e|A|iOS)?\//.test(navigator.userAgent || '');
-  var state = { type: 'all', status: 'all', q: '', tags: [], tagsOpen: false, more: { works: 0, live: 0 }, netPinned: {}, tlSel: null, tlAll: false, tlPage: 0, tlType: 'all', tlStatus: 'all', tlQ: '', tlExtra: 0 };
-  var tagMap = {};
+  var state = { status: 'all', q: '', more: {}, tlSel: null, tlAll: false, tlPage: 0, tlExtra: 0 };
   var $ = function (sel, root) { return (root || document).querySelector(sel); };
   var drawer = null;
 
@@ -143,34 +137,13 @@
   function typeLabel(type) { return S['type.' + type] ? s('type.' + type) : type; }
   function typePlural(type) { return S['f.' + type] ? s('f.' + type) : type; }
 
-  /* ---------- Tags ---------- */
-  /* Jedes Tag gibt es je Projekt auf Deutsch und Englisch (gleiche Reihenfolge). Der Schlüssel ist die englische Schreibweise. */
-  function slug(t) { return String(t).toLowerCase().replace(/[^a-z0-9äöüß]+/g, '-').replace(/^-+|-+$/g, ''); }
-  function buildTags() {
-    tagMap = {};
-    projects.forEach(function (p) {
-      var de = (p.tags && p.tags.de) || [], en = (p.tags && p.tags.en) || [];
-      p.tagKeys = [];
-      for (var i = 0; i < Math.max(de.length, en.length); i++) {
-        var e = en[i] || de[i], d = de[i] || en[i], k = slug(e);
-        if (!k || p.tagKeys.indexOf(k) > -1) continue;
-        if (!tagMap[k]) tagMap[k] = { key: k, de: d, en: e, n: 0 };
-        tagMap[k].n++;
-        p.tagKeys.push(k);
-      }
-    });
-  }
-  function tagLabel(k) { var t = tagMap[k]; return t ? (X.lang === 'en' ? t.en : t.de) : k; }
-  function hasTags(p, keys) { return keys.every(function (k) { return (p.tagKeys || []).indexOf(k) > -1; }); }
-  function tagList(p, cls) {
-    if (!(p.tagKeys || []).length) return '';
-    return '<ul class="tags' + (cls ? ' ' + cls : '') + '">' + p.tagKeys.map(function (k) {
-      return '<li><button type="button" class="tag-btn" data-tag="' + esc(k) + '" aria-pressed="' + (state.tags.indexOf(k) > -1) + '">' + esc(tagLabel(k)) + '</button></li>';
+  /* ---------- Tags (im Detail-Panel; ein Klick sucht danach) ---------- */
+  function tagList(p) {
+    var tags = (p.tags && pick(p.tags)) || [];
+    if (!tags.length) return '';
+    return '<ul class="tags d-tags">' + tags.map(function (tag) {
+      return '<li><button type="button" class="tag-btn" data-tag="' + esc(tag) + '">' + esc(tag) + '</button></li>';
     }).join('') + '</ul>';
-  }
-  function toggleTag(k) {
-    var i = state.tags.indexOf(k);
-    if (i > -1) state.tags.splice(i, 1); else state.tags.push(k);
   }
   function byId(id) { for (var i = 0; i < projects.length; i++) if (projects[i].id === id) return projects[i]; return null; }
   function parseEta(eta) {
@@ -196,15 +169,9 @@
     return '<span class="badge badge-' + p.status + '"><i class="dot"></i>' + esc(s('status.' + p.status)) + '</span>';
   }
   var KIND_ICON = { chrome: 'chrome', edge: 'edge', web: 'globe', github: 'github', play: 'play', meta: 'vr', soon: 'clock' };
-  /* Kurze Namen für die Buttons auf den Kacheln – dass es der jeweilige Store ist, versteht man auch so */
-  var KIND_SHORT = { chrome: 'Chrome', edge: 'Edge' };
+  /* Kurze Namen für die Buttons in den Zeilen – dass es der jeweilige Store ist, versteht man auch so */
+  var KIND_SHORT = { chrome: 'Chrome', edge: 'Edge', github: 'Download', meta: 'Meta Store' };
   function shortLabel(a) { return KIND_SHORT[a.kind] || pick(a.label); }
-  function chip(a) {
-    var label = esc(pick(a.label));
-    var ic = icon(KIND_ICON[a.kind] || 'globe');
-    if (a.url) return '<a class="chip chip-link" href="' + esc(a.url) + '" target="_blank" rel="noopener noreferrer">' + ic + '<span>' + label + '</span></a>';
-    return '<span class="chip chip-soon">' + ic + '<span>' + label + (a.kind !== 'soon' ? ' · ' + esc(s('soon')) : '') + '</span></span>';
-  }
   function stepper(p) {
     var html = '<ol class="stepper" aria-label="' + esc(s('stage.label')) + '">';
     for (var i = 1; i <= 4; i++) {
@@ -224,59 +191,58 @@
     }
     return list;
   }
-  /* Symbol der Art oben rechts auf der Karte (Farbe + Form zeigen: VR-App, Android-App, PC-Spiel, ...) */
-  function typeBadge(p) {
-    return '<span class="type-ico" role="img" aria-label="' + esc(typeLabel(p.type)) + '">' + icon(typeIcon(p.type)) + '</span>';
+  /* ---------- Bereiche ---------- */
+  function presentTypes() {
+    var extra = [];
+    projects.forEach(function (p) { if (TYPES.indexOf(p.type) === -1 && extra.indexOf(p.type) === -1) extra.push(p.type); });
+    return TYPES.concat(extra).filter(function (t) { return projects.some(function (p) { return p.type === t; }); });
   }
-  function typeMeta(p, all) {
-    var plat = pick(p.platforms) || [];
-    /* kleine Karten: bei Browser-Extensions reicht die Art (die Plattform zeigt der Store-Button) */
-    var tail = all ? plat.join(' · ') : (p.type === 'extension' ? '' : (plat[0] || ''));
-    return '<p class="meta"><span class="tlabel">' + esc(typeLabel(p.type)) + '</span>' + (tail ? ' · ' + esc(tail) : '') + '</p>';
+  function areaOf(type) {
+    for (var i = 0; i < AREAS.length; i++) if (AREAS[i].types.indexOf(type) > -1) return AREAS[i];
+    return { id: type, types: [type] };
   }
+  /* Nur Bereiche, in denen es Projekte gibt, in fester Reihenfolge */
+  function areaList() {
+    var list = AREAS.slice();
+    presentTypes().forEach(function (t) { if (!list.some(function (a) { return a.types.indexOf(t) > -1; })) list.push({ id: t, types: [t] }); });
+    return list.filter(function (a) { return projects.some(function (p) { return a.types.indexOf(p.type) > -1; }); });
+  }
+  function areaTitle(a) { return S['area.' + a.id] ? s('area.' + a.id) : typePlural(a.id); }
 
-  function cardLarge(p) {
-    var eta = parseEta(p.eta);
-    var media = p.preview
-      ? '<img src="' + esc(previewOf(p)) + '" alt="" loading="lazy" decoding="async" width="960" height="540">'
-      : '<span class="ph t-' + p.type + '">' + icon(typeIcon(p.type)) + '</span>';
-    var etaRow = eta
-      ? '<div class="eta-row">' + icon('calendar') + '<strong>' + esc(eta.kind === 'q' ? s('eta.expected') + ' ' + etaLabel(eta) : s('eta.open')) + '</strong>' +
-        (p.etaWhat && eta.kind === 'q' ? '<span>' + esc(pick(p.etaWhat)) + '</span>' : '') + '</div>'
-      : '';
-    return '<article class="card card-lg t-' + p.type + '">' + typeBadge(p) +
-      '<div class="card-media">' + media + badge(p) + '</div>' +
-      '<div class="card-body">' +
-        '<div class="card-head">' + projectIcon(p) +
-          '<div><h3><button type="button" class="card-open" data-open="' + esc(p.id) + '">' + esc(p.name) + '</button></h3>' +
-          typeMeta(p, false) + '</div></div>' +
-        '<p class="tagline">' + esc(pick(p.tagline)) + '</p>' +
-        tagList(p) +
-        etaRow + stepper(p) +
-        '<div class="chips">' + availOrdered(p).map(chip).join('') + '</div>' +
-      '</div></article>';
-  }
-
-  function cardSmall(p) {
+  /* ---------- Übersicht: je Bereich eine Liste, eine Zeile je Produkt ---------- */
+  function rowHtml(p, mixed) {
+    var eta = p.status === 'live' ? null : parseEta(p.eta);
     var links = availOrdered(p).filter(function (a) { return a.url; });
-    var action = links.length
-      ? '<div class="stores">' + links.map(function (a, i) {
-          var full = esc(pick(a.label));
-          return '<a class="btn btn-sm ' + (i === 0 ? 'btn-dark' : 'btn-ghost') + '" href="' + esc(a.url) + '" target="_blank" rel="noopener noreferrer" title="' + full + '" aria-label="' + full + '">' +
-            icon(KIND_ICON[a.kind] || 'globe') + '<span>' + esc(shortLabel(a)) + '</span></a>';
-        }).join('') + '</div>'
-      : '';
-    return '<article class="card card-sm t-' + p.type + (links.length > 1 ? ' multi' : '') + '">' + typeBadge(p) +
-      '<div class="card-head">' + projectIcon(p) +
-        '<div><h3><button type="button" class="card-open" data-open="' + esc(p.id) + '">' + esc(p.name) + '</button></h3>' +
-        typeMeta(p, false) + '</div></div>' +
-      '<p class="tagline">' + esc(pick(p.tagline)) + '</p>' +
-      tagList(p) +
-      '<div class="card-foot">' + action + '<span class="more"><span class="more-t">' + esc(s('details')) + '</span>' + icon('arrow-right') + '</span></div>' +
-    '</article>';
+    var actions = links.map(function (a) {
+      var full = esc(pick(a.label));
+      return '<a class="btn btn-sm btn-ghost" href="' + esc(a.url) + '" target="_blank" rel="noopener noreferrer" title="' + full + '" aria-label="' + esc(p.name) + ': ' + full + '">' +
+        icon(KIND_ICON[a.kind] || 'globe') + '<span>' + esc(shortLabel(a)) + '</span></a>';
+    }).join('');
+    var when = eta ? '<span class="row-eta">' + esc(eta.kind === 'q' ? s('eta.expected') + ' ' + etaLabel(eta) : s('eta.open')) + '</span>' : '';
+    return '<li class="row t-' + esc(p.type) + '">' + projectIcon(p) +
+      '<div class="row-text"><div class="row-title"><h4><button type="button" class="row-open" data-open="' + esc(p.id) + '">' + esc(p.name) + '</button></h4>' +
+      (mixed ? '<span class="row-type">' + esc(typeLabel(p.type)) + '</span>' : '') +
+      (p.status === 'live' ? '' : badge(p) + when) + '</div>' +
+      '<p>' + esc(pick(p.tagline)) + '</p></div>' +
+      (actions ? '<div class="row-actions">' + actions + '</div>' : '') +
+      icon('arrow-right', 'row-go') + '</li>';
+  }
+  /* Verfügbares zuerst, dann Beta und in Entwicklung; darin die Reihenfolge aus projects.json */
+  function byStatus(a, b) { return (STATUS_RANK[a.status] - STATUS_RANK[b.status]) || ((a.order || 0) - (b.order || 0)); }
+  function areaHtml(area, items) {
+    var extra = state.more[area.id] || 0;
+    var shown = Math.min(items.length, LIST_FIRST + extra);
+    var mixed = area.types.length > 1;
+    function btn(step, label, ic) { return '<button type="button" class="btn btn-ghost btn-sm" data-list="' + esc(area.id) + '" data-step="' + step + '"><span>' + esc(s(label)) + '</span>' + icon(ic) + '</button>'; }
+    var more = (shown < items.length ? btn(1, 'list.more', 'chevron-down') : '') + (extra ? btn(-1, 'list.less', 'chevron-up') : '');
+    return '<section class="area" id="bereich-' + esc(area.id) + '" aria-labelledby="h-' + esc(area.id) + '">' +
+      '<header class="area-head"><span class="area-ico t-' + esc(area.types[0]) + '">' + icon(typeIcon(area.types[0])) + '</span>' +
+      '<h3 id="h-' + esc(area.id) + '">' + esc(areaTitle(area)) + '</h3><em>' + items.length + '</em></header>' +
+      '<ul class="rows">' + items.slice(0, shown).map(function (p) { return rowHtml(p, mixed); }).join('') + '</ul>' +
+      (more ? '<div class="show-more">' + more + '</div>' : '') + '</section>';
   }
 
-  /* ---------- Filter ---------- */
+  /* ---------- Suche und Stand ---------- */
   function haystack(p) {
     if (p.hay) return p.hay; /* einmal bauen: bei vielen Projekten wird bei jedem Tastendruck gesucht */
     var parts = [p.name, p.id];
@@ -287,155 +253,69 @@
     });
     return (p.hay = parts.join(' ').toLowerCase());
   }
-  function matches(p, ignore) {
-    if (ignore !== 'type' && state.type !== 'all' && p.type !== state.type) return false;
-    if (ignore !== 'status' && state.status !== 'all' && p.status !== state.status) return false;
-    if (ignore !== 'tags' && state.tags.length && !hasTags(p, state.tags)) return false;
-    if (state.q && haystack(p).indexOf(state.q.toLowerCase()) === -1) return false;
-    return true;
+  function matches(p) {
+    if (state.status !== 'all' && p.status !== state.status) return false;
+    return !state.q || haystack(p).indexOf(state.q.toLowerCase()) > -1;
   }
-  function presentTypes() {
-    var extra = [];
-    projects.forEach(function (p) { if (TYPES.indexOf(p.type) === -1 && extra.indexOf(p.type) === -1) extra.push(p.type); });
-    return TYPES.concat(extra).filter(function (t) { return projects.some(function (p) { return p.type === t; }); });
-  }
-
-  function renderFilters() {
-    var types = ['all'].concat(presentTypes());
-    var statuses = ['all', 'live', 'beta', 'dev'];
-    function count(kind, val) {
-      return projects.filter(function (p) {
-        if (!matches(p, kind)) return false;
-        return val === 'all' || p[kind] === val;
-      }).length;
-    }
-    var th = '', sh = '', tg = '';
-    types.forEach(function (t) {
-      var cls = t === 'all' ? 'fchip' : 'fchip t-' + t;
-      var dot = t === 'all' ? '' : '<span class="ficon">' + icon(typeIcon(t)) + '</span>';
-      th += '<button type="button" class="' + cls + '" data-ftype="' + t + '" aria-pressed="' + (state.type === t) + '">' + dot + esc(t === 'all' ? s('f.all') : typePlural(t)) + '<em>' + count('type', t) + '</em></button>';
+  function renderList() {
+    var list = projects.filter(matches);
+    var jump = '', html = '';
+    areaList().forEach(function (area) {
+      var items = list.filter(function (p) { return area.types.indexOf(p.type) > -1; }).sort(byStatus);
+      var inner = '<span class="ficon">' + icon(typeIcon(area.types[0])) + '</span>' + esc(areaTitle(area)) + '<em>' + items.length + '</em>';
+      var cls = 'fchip t-' + esc(area.types[0]);
+      jump += items.length ? '<a class="' + cls + '" href="#bereich-' + esc(area.id) + '">' + inner + '</a>' : '<span class="' + cls + ' is-off">' + inner + '</span>';
+      if (items.length) html += areaHtml(area, items);
     });
-    statuses.forEach(function (t) {
-      var label = t === 'all' ? s('f.all') : s('status.' + t);
-      sh += '<button type="button" class="fchip" data-fstatus="' + t + '" aria-pressed="' + (state.status === t) + '">' + esc(label) + '<em>' + count('status', t) + '</em></button>';
-    });
-
-    /* Tags: die häufigsten zuerst; die übrigen klappen auf ("Alle Tags") */
-    var keys = Object.keys(tagMap).sort(function (a, b) {
-      return (tagMap[b].n - tagMap[a].n) || tagLabel(a).localeCompare(tagLabel(b), X.lang);
-    });
-    var shown = state.tagsOpen ? keys : keys.filter(function (k, i) { return i < TAGS_COLLAPSED || state.tags.indexOf(k) > -1; });
-    shown.forEach(function (k) {
-      var on = state.tags.indexOf(k) > -1;
-      var n = projects.filter(function (p) { return matches(p, 'tags') && hasTags(p, state.tags.concat(on ? [] : [k])); }).length;
-      tg += '<button type="button" class="fchip fchip-tag" data-ftag="' + esc(k) + '" aria-pressed="' + on + '"' + (!on && !n ? ' disabled' : '') + '>' + esc(tagLabel(k)) + '<em>' + n + '</em></button>';
-    });
-    if (keys.length > TAGS_COLLAPSED) {
-      tg += '<button type="button" class="link-btn" data-tags-toggle aria-expanded="' + state.tagsOpen + '">' + esc(state.tagsOpen ? s('tags.less') : s('tags.more', { n: keys.length })) + '</button>';
-    }
-    $('#filter-type').innerHTML = th;
-    $('#filter-status').innerHTML = sh;
-    $('#filter-tags').innerHTML = tg;
-  }
-
-  /* „In Arbeit“ und „Heute verfügbar“ zeigen zuerst wenige Kacheln, „Mehr anzeigen“ hängt weitere an.
-     Gebaut wird nur, was zu sehen ist – so bleibt die Seite auch mit sehr vielen Projekten leicht. */
-  var GROUPS = {
-    works: { first: 6, step: 12, card: cardLarge, grid: 'grid-lg' },
-    live: { first: 8, step: 24, card: cardSmall, grid: 'grid-sm' }
-  };
-  var groupLists = {};
-
-  /* Gleiche Arten stehen beieinander (Reihenfolge der Arten, dann Reihenfolge in projects.json) */
-  function byTypeOrder(a, b) {
-    var ia = TYPES.indexOf(a.type), ib = TYPES.indexOf(b.type);
-    return ((ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib)) || ((a.order || 0) - (b.order || 0));
-  }
-  function shownCount(key) { return Math.min(groupLists[key].length, GROUPS[key].first + state.more[key]); }
-  function cardsHtml(key, from, to) { return groupLists[key].slice(from, to).map(GROUPS[key].card).join(''); }
-  function moreHtml(key) {
-    var shown = shownCount(key);
-    function btn(what, label, ic) { return '<button type="button" class="btn btn-ghost" data-cards-' + what + '="' + key + '"><span>' + esc(s(label)) + '</span>' + icon(ic) + '</button>'; }
-    return (shown < groupLists[key].length ? btn('more', 'live.more', 'chevron-down') : '') +
-      (shown > GROUPS[key].first ? btn('less', 'live.less', 'chevron-up') : '');
-  }
-  function groupHtml(key) {
-    var more = moreHtml(key);
-    return '<section class="group" aria-labelledby="g-' + key + '"><div class="group-head"><h3 id="g-' + key + '">' + esc(s('g.' + key + '.t')) + '</h3><p>' + esc(s('g.' + key + '.d')) + '</p></div>' +
-      '<div class="grid ' + GROUPS[key].grid + '" data-cards="' + key + '">' + cardsHtml(key, 0, shownCount(key)) + '</div>' +
-      (more ? '<div class="show-more" data-cards-buttons="' + key + '">' + more + '</div>' : '') + '</section>';
-  }
-  /* Buttons neu setzen und den Fokus auf dem gedrückten (oder dem verbliebenen) halten */
-  function syncMore(key, pressed) {
-    var box = $('[data-cards-buttons="' + key + '"]');
-    box.innerHTML = moreHtml(key);
-    var btn = $('[data-cards-' + pressed + ']', box) || $('button', box);
-    if (btn) btn.focus({ preventScroll: true });
-    return btn;
-  }
-  function showMore(key) {
-    var grid = $('[data-cards="' + key + '"]'), from = shownCount(key);
-    state.more[key] += GROUPS[key].step;
-    grid.insertAdjacentHTML('beforeend', cardsHtml(key, from, shownCount(key)));
-    syncMore(key, 'more');
-    observeReveal(grid);
-  }
-  function showLess(key, pressed) {
-    var top = pressed.getBoundingClientRect().top;
-    var grid = $('[data-cards="' + key + '"]');
-    state.more[key] = 0;
-    while (grid.children.length > GROUPS[key].first) grid.removeChild(grid.lastElementChild);
-    var btn = syncMore(key, 'less');
-    /* Beim Zuklappen rutscht die Seite nach oben: Button an derselben Stelle halten */
-    if (btn) window.scrollBy({ top: btn.getBoundingClientRect().top - top, behavior: 'instant' });
-  }
-
-  var firstRender = true;
-  function renderGrid() {
-    var list = projects.filter(function (p) { return matches(p); });
-    groupLists.works = list.filter(function (p) { return p.status !== 'live'; }).sort(byTypeOrder);
-    groupLists.live = list.filter(function (p) { return p.status === 'live'; }).sort(byTypeOrder);
-    var html = ['works', 'live'].filter(function (k) { return groupLists[k].length; }).map(groupHtml).join('');
-    if (!list.length) {
-      html = '<div class="empty"><p><strong>' + esc(s('empty.t')) + '</strong></p><p>' + esc(s('empty.d')) + '</p></div>';
-    }
-    var box = $('#results');
-    box.innerHTML = html;
-    box.classList.toggle('is-updating', !firstRender);
-    firstRender = false;
+    $('#jump').innerHTML = jump;
+    $('#results').innerHTML = html || '<div class="empty"><p><strong>' + esc(s('empty.t')) + '</strong></p><p>' + esc(s('empty.d')) + '</p></div>';
+    var filtered = state.status !== 'all' || !!state.q;
     var n = list.length;
-    $('#result-count').textContent = s(n === 1 ? 'count.one' : 'count.many', { n: n });
-    var showReset = state.type !== 'all' || state.status !== 'all' || state.q || state.tags.length;
-    $('#reset-filters').hidden = !showReset;
-    observeReveal(box);
+    $('#result-count').textContent = filtered
+      ? s(n === 1 ? 'count.one' : 'count.many', { n: n }) + (state.status !== 'all' ? ' · ' + s('list.only', { x: s('status.' + state.status) }) : '')
+      : '';
+    $('#reset-filters').hidden = !filtered;
+  }
+  /* Mehr oder weniger Zeilen in einem Bereich; der gedrückte (oder verbliebene) Button bleibt an seiner Stelle */
+  function moreInList(btn) {
+    var id = btn.getAttribute('data-list'), step = +btn.getAttribute('data-step'), top = btn.getBoundingClientRect().top;
+    state.more[id] = step > 0 ? (state.more[id] || 0) + LIST_STEP : 0;
+    renderList();
+    var next = $('[data-list="' + id + '"][data-step="' + step + '"]') || $('[data-list="' + id + '"]');
+    if (!next) return;
+    next.focus({ preventScroll: true });
+    if (step < 0) window.scrollBy({ top: next.getBoundingClientRect().top - top, behavior: 'instant' });
   }
 
   function syncUrl() {
     var qs = new URLSearchParams();
-    if (state.type !== 'all') qs.set('typ', state.type);
     if (state.status !== 'all') qs.set('status', state.status);
     if (state.q) qs.set('q', state.q);
-    if (state.tags.length) qs.set('tag', state.tags.join(','));
     var str = qs.toString();
     try { history.replaceState(null, '', location.pathname + (str ? '?' + str : '') + location.hash); } catch (e) { /* ignorieren */ }
   }
-  function update() { renderFilters(); renderGrid(); syncUrl(); }
-  /* Sprung aus Kennzahlen oder Netz: Übersicht auf Art bzw. Stand filtern und dorthin scrollen */
-  function showInList(type, status) {
-    state.type = type; state.status = status; state.q = ''; state.tags = []; $('#search').value = '';
+  function update() { renderList(); syncUrl(); }
+  /* Sprung aus den Kennzahlen: Übersicht auf einen Stand filtern und dorthin scrollen */
+  function showStatus(status) {
+    state.status = status; state.q = ''; $('#search').value = '';
+    update();
+    $('#loesungen').scrollIntoView({ behavior: 'smooth' });
+  }
+  function search(text) {
+    state.status = 'all'; state.q = text; $('#search').value = text;
     update();
     $('#loesungen').scrollIntoView({ behavior: 'smooth' });
   }
 
+  /* Liest ?status= und ?q=; alte Links mit ?tag= werden zur Suche, ?typ= springt zum Bereich (Rückgabe) */
   function readUrl() {
     var qs = new URLSearchParams(location.search);
-    var t = qs.get('typ'), st = qs.get('status');
-    if (t === 'app') t = 'android'; /* alter Link */
-    if (presentTypes().indexOf(t) > -1) state.type = t;
+    var st = qs.get('status'), t = qs.get('typ'), tag = qs.get('tag');
     if (['live', 'beta', 'dev'].indexOf(st) > -1) state.status = st;
-    if (qs.get('q')) state.q = qs.get('q');
-    if (qs.get('tag')) state.tags = qs.get('tag').split(',').filter(function (k) { return tagMap[k]; });
+    state.q = qs.get('q') || (tag ? tag.split(',')[0].replace(/-/g, ' ') : '');
     $('#search').value = state.q;
+    if (t === 'app') t = 'android';
+    return presentTypes().indexOf(t) > -1 ? 'bereich-' + areaOf(t).id : '';
   }
 
   /* ---------- Hero-Kennzahlen ---------- */
@@ -462,7 +342,7 @@
     $('#hero-stats').innerHTML = html;
   }
 
-  /* ---------- Zeitstrahl: eine Zeile je Produkt, eine Spalte je Monat, dahinter die geplanten Quartale ----------
+  /* ---------- Zeitstrahl: nach Bereichen, eine Zeile je Produkt, eine Spalte je Monat, dahinter die geplanten Quartale ----------
      Daten: history.json (wann), releases.json (was ist neu), projects.json (geplante Termine).
      Zeigen nennt Produkt, Art und Datum; Klick öffnet die Neuerungen unter der Zeile; Klick auf eine Neuerung öffnet das Seitenmenü. */
   var TL_NARROW = window.matchMedia('(max-width: 719px)');
@@ -513,9 +393,11 @@
       if (e.kind === 'q') { quarters[e.key] = e; row.cells['q' + e.key] = node; row.plan = e.key; }
       else { later = true; row.cells.later = node; row.plan = 99999; }
     });
-    /* Veröffentlichtes in der Reihenfolge des ersten Releases, dahinter reine Pläne nach Termin */
+    /* Je Bereich: Veröffentlichtes in der Reihenfolge des ersten Releases, dahinter reine Pläne nach Termin */
+    var order = areaList().map(function (a) { return a.id; });
+    function areaPos(row) { return order.indexOf(areaOf(row.p.type).id); }
     rows.sort(function (a, b) {
-      return ((a.start === null) - (b.start === null)) || (a.start === null ? a.plan - b.plan : 0);
+      return (areaPos(a) - areaPos(b)) || ((a.start === null) - (b.start === null)) || (a.start === null ? a.plan - b.plan : 0);
     });
 
     var now = monthNo(today);
@@ -532,17 +414,7 @@
     } else {
       rows = rows.filter(function (r) { return r.start !== null && r.start <= to; });
     }
-    /* Die Spalten gelten für alle Produkte, damit die Zeitachse beim Filtern stehen bleibt */
-    var inTime = rows;
-    rows = rows.filter(function (r) { return tlMatches(r.p); });
-    var found = rows.length;
-    return { rows: limitRows(rows, to, TL_ROWS + state.tlExtra), found: found, inTime: inTime, cols: cols, nodes: all, pages: pages, today: today };
-  }
-
-  function tlMatches(p, ignore) {
-    if (ignore !== 'type' && state.tlType !== 'all' && p.type !== state.tlType) return false;
-    if (ignore !== 'status' && state.tlStatus !== 'all' && p.status !== state.tlStatus) return false;
-    return !state.tlQ || haystack(p).indexOf(state.tlQ.toLowerCase()) > -1;
+    return { rows: limitRows(rows, to, TL_ROWS + state.tlExtra), found: rows.length, cols: cols, nodes: all, pages: pages, today: today };
   }
 
   /* Passen nicht alle Zeilen hin, bleiben die mit dem Ereignis oder Termin nahe am rechten Monat `to`; die Reihenfolge bleibt */
@@ -672,8 +544,14 @@
 
   function lanesHtml(model) {
     var html = '<div class="yt-lanes"><div class="yt-row yt-head" aria-hidden="true"><span class="yt-corner"></span><div class="yt-track">' + headHtml(model) + '</div></div>';
+    var group = null;
     model.rows.forEach(function (row, r) {
-      var p = row.p;
+      var p = row.p, area = areaOf(p.type);
+      if (area.id !== group) {
+        group = area.id;
+        html += '<div class="yt-row yt-group"><span class="yt-area">' + esc(areaTitle(area)) + '</span><div class="yt-track" aria-hidden="true">' +
+          model.cols.map(function (c, i) { return '<div class="yt-cell' + colClass(model.cols, i) + '"></div>'; }).join('') + '</div></div>';
+      }
       html += '<div class="yt-row"><button type="button" class="yt-name" data-open="' + esc(p.id) + '" title="' + esc(p.name) + '">' +
         projectIcon(p) + '<span>' + esc(p.shortName || p.name) + '</span></button>' +
         '<div class="yt-track">' + cellsHtml(row, model.cols, r * 20) + '</div></div>';
@@ -691,35 +569,6 @@
     return html ? '<div class="yt-pager">' + html + '</div>' : '';
   }
 
-  /* Filter über dem Zeitstrahl: Art, Stand und Suche. Gezählt wird, was im gezeigten Zeitraum eine Zeile hat */
-  function renderTimelineFilters(model) {
-    function chips(kind, values, current, label) {
-      var pool = model.inTime.filter(function (r) { return tlMatches(r.p, kind); });
-      return values.map(function (v) {
-        var n = v === 'all' ? pool.length : pool.filter(function (r) { return r.p[kind] === v; }).length;
-        var typed = kind === 'type' && v !== 'all';
-        return '<button type="button" class="fchip' + (typed ? ' t-' + v : '') + '" data-tl-' + kind + '="' + v + '" aria-pressed="' + (current === v) + '"' + (!n && current !== v ? ' disabled' : '') + '>' +
-          (typed ? '<span class="ficon">' + icon(typeIcon(v)) + '</span>' : '') + esc(label(v)) + '<em>' + n + '</em></button>';
-      }).join('');
-    }
-    $('#tl-type').innerHTML = chips('type', ['all'].concat(presentTypes()), state.tlType, function (v) { return v === 'all' ? s('f.all') : typePlural(v); });
-    $('#tl-status').innerHTML = chips('status', ['all', 'live', 'beta', 'dev'], state.tlStatus, function (v) { return v === 'all' ? s('f.all') : s('status.' + v); });
-    var n = model.found;
-    $('#tl-count').textContent = n > model.rows.length ? s('tl.countPart', { shown: model.rows.length, n: n }) : s(n === 1 ? 'count.one' : 'count.many', { n: n });
-    $('#tl-reset').hidden = state.tlType === 'all' && state.tlStatus === 'all' && !state.tlQ;
-  }
-  function filterTimeline() {
-    state.tlSel = null;
-    state.tlExtra = 0;
-    renderTimeline();
-  }
-  function pickTimelineFilter(btn) {
-    var kind = btn.hasAttribute('data-tl-type') ? 'type' : 'status';
-    var value = btn.getAttribute('data-tl-' + kind);
-    state[kind === 'type' ? 'tlType' : 'tlStatus'] = value;
-    filterTimeline();
-    $('[data-tl-' + kind + '="' + value + '"]').focus({ preventScroll: true });
-  }
   function moreRows(btn) {
     var step = +btn.getAttribute('data-tl-rows'), top = btn.getBoundingClientRect().top;
     state.tlExtra = step > 0 ? state.tlExtra + TL_MORE : 0;
@@ -736,7 +585,6 @@
     var box = $('#timeline');
     tlModel = buildTimeline(new Date());
     if (state.tlSel && !tlModel.nodes[state.tlSel]) state.tlSel = null;
-    renderTimelineFilters(tlModel);
     box.setAttribute('aria-label', s('tl.label'));
     box.classList.toggle('is-updating', tlRendered); /* beim Filtern nicht jedes Mal neu einblenden */
     tlRendered = true;
@@ -866,210 +714,6 @@
       (past.length > 5 ? '<details class="d-more"><summary>' + esc(s('hist.all', { n: past.length })) + '</summary>' + list(past.slice(5)) + '</details>' : '') + '</section>';
   }
 
-  /* ---------- Netz: Bereiche (Arten) und ihre Projekte ---------- */
-  var NET_MIN = 760;   /* ab dieser Breite als Netz, darunter als Baum */
-  var NET_GAP = 0.5;   /* Abstand zwischen zwei Bereichen, gemessen in Projekt-Plätzen */
-  var netWidth = 0;
-  var netHover = null; /* Bereich, auf den gerade gezeigt wird */
-  var netTimer = 0;
-
-  function areaLabel(type) { return S['area.' + type] ? s('area.' + type) : typePlural(type); }
-
-  /* Plätze je Bereich: bei vielen vollen Bereichen weniger als NET_LEAVES, aber mindestens 3 */
-  function netCap(sizes) {
-    var cap = NET_LEAVES;
-    while (cap > 3 && sizes.reduce(function (sum, n) { return sum + Math.min(n, cap); }, 0) > NET_TOTAL) cap--;
-    return cap;
-  }
-
-  function renderNet() {
-    var box = $('#net');
-    var html = '<svg class="net-lines" aria-hidden="true" focusable="false"></svg>' +
-      '<div class="net-core">exUs<span>541</span></div><ul class="net-areas">';
-    var types = presentTypes();
-    var groups = types.map(function (t) { return projects.filter(function (p) { return p.type === t; }); });
-    var cap = netCap(groups.map(function (items) { return items.length; }));
-    types.forEach(function (t, i) {
-      var items = groups[i];
-      var label = areaLabel(t);
-      var hint = esc(s(items.length === 1 ? 'net.area.one' : 'net.area.many', { name: label, n: items.length }));
-      var shown = items.length > cap ? items.slice(0, cap - 1) : items;
-      var rest = items.length - shown.length;
-      var restHint = rest ? esc(s('net.rest', { n: rest, name: label })) : '';
-      html += '<li class="net-area t-' + esc(t) + '" data-group="' + esc(t) + '">' +
-        '<button type="button" class="net-hub" data-area="' + esc(t) + '" title="' + hint + '" aria-label="' + hint + '" aria-expanded="false">' + icon(typeIcon(t)) + '<span>' + esc(label) + '</span><em>' + items.length + '</em></button>' +
-        '<ul class="net-leaves">' + shown.map(function (p) {
-          var tip = esc(p.name + ' · ' + s('status.' + p.status));
-          return '<li><button type="button" class="net-leaf' + (p.status === 'live' ? '' : ' is-wip') + '" data-open="' + esc(p.id) + '" title="' + tip + '" aria-label="' + tip + '">' +
-            projectIcon(p) + '<span class="net-name">' + esc(p.name) + '</span></button></li>';
-        }).join('') +
-        (rest ? '<li><button type="button" class="net-leaf net-rest" data-net-rest="' + esc(t) + '" title="' + restHint + '" aria-label="' + restHint + '"><b>+' + rest + '</b><span class="net-name">' + esc(s('net.restShort')) + '</span></button></li>' : '') +
-        '</ul></li>';
-    });
-    box.innerHTML = html + '</ul>';
-    netHover = null;
-    netWidth = 0;
-    layoutNet();
-    applyNet();
-  }
-
-  /* Ellipse mit gemessenen Bogenlängen: 0 = unterster Punkt, positive Werte laufen im Uhrzeigersinn.
-     Gemessen wird in Kachelgrößen (sx breit, sy hoch), damit gleiche Abschnitte gleich viel Platz bieten. */
-  function ellipseArc(a, b, sx, sy) {
-    var STEPS = 720, len = [0], px = 0, py = b;
-    for (var i = 1; i <= STEPS; i++) {
-      var t = Math.PI / 2 + i / STEPS * 2 * Math.PI;
-      var x = a * Math.cos(t), y = b * Math.sin(t);
-      len.push(len[i - 1] + Math.cbrt(Math.pow(Math.abs(x - px) / sx, 3) + Math.pow(Math.abs(y - py) / sy, 3)));
-      px = x; py = y;
-    }
-    var total = len[STEPS];
-    return {
-      length: total,
-      angle: function (pos) {
-        pos = ((pos % total) + total) % total;
-        var i = 1;
-        while (i < STEPS && len[i] < pos) i++;
-        return Math.PI / 2 + (i - 1 + (pos - len[i - 1]) / (len[i] - len[i - 1])) / STEPS * 2 * Math.PI;
-      }
-    };
-  }
-
-  /* Positionen (relativ zur Mitte) für eine Ellipse mit den Halbachsen a und b: Projekte mit gleichem Abstand
-     außen, jeder Bereich zwischen der Mitte und seinen Projekten. Der erste Bereich liegt mittig unten. */
-  function netPositions(a, b, sizes, sx, sy) {
-    var arc = ellipseArc(a, b, sx, sy);
-    var slot = arc.length / sizes.reduce(function (sum, n) { return sum + n + NET_GAP; }, 0);
-    var offset = -(sizes[0] + NET_GAP) / 2;
-    return sizes.map(function (n) {
-      var mid = arc.angle((offset + (n + NET_GAP) / 2) * slot);
-      var group = { hub: [a * 0.55 * Math.cos(mid), b * 0.55 * Math.sin(mid)], leaves: [] };
-      for (var j = 0; j < n; j++) {
-        var t = arc.angle((offset + NET_GAP / 2 + j + 0.5) * slot);
-        group.leaves.push([a * Math.cos(t), b * Math.sin(t)]);
-      }
-      offset += n + NET_GAP;
-      return group;
-    });
-  }
-
-  /* Boxen als [x, y, halbe Breite, halbe Höhe] */
-  function netCollides(boxes) {
-    return boxes.some(function (p, i) {
-      return boxes.slice(i + 1).some(function (q) { return Math.abs(p[0] - q[0]) < p[2] + q[2] + 3 && Math.abs(p[1] - q[1]) < p[3] + q[3] + 3; });
-    });
-  }
-
-  /* Netz-Ansicht: Der größte Bereich liegt unten; die Höhe wächst, bis nichts mehr überlappt. */
-  function layoutNet() {
-    var box = $('#net');
-    var w = box.clientWidth;
-    if (!data || w === netWidth) return;
-    netWidth = w;
-    var radial = w >= NET_MIN;
-    box.classList.toggle('net-radial', radial);
-    var svg = $('.net-lines', box);
-    svg.innerHTML = '';
-    if (!radial) {
-      box.style.height = '';
-      box.querySelectorAll('.net-hub, .net-leaf').forEach(function (el) { el.style.left = el.style.top = ''; });
-      return;
-    }
-    var areas = Array.prototype.slice.call(box.querySelectorAll('.net-area'));
-    if (!areas.length) return;
-    var sizes = areas.map(function (el) { return el.querySelectorAll('.net-leaf').length; });
-    var biggest = sizes.indexOf(Math.max.apply(null, sizes));
-    areas = areas.slice(biggest).concat(areas.slice(0, biggest));
-    sizes = sizes.slice(biggest).concat(sizes.slice(0, biggest));
-
-    /* Maße wie in style.css: Mitte 116 (+ Rand), Bereich 118 × 76, Projekt leafW × 120 */
-    var leafW = Math.max(104, Math.min(120, Math.round(w / 9))), leafH = 120;
-    var a = (w - leafW) / 2, b = 260, plan, boxes;
-    do {
-      b += 20;
-      plan = netPositions(a, b, sizes, leafW, leafH);
-      boxes = [[0, 0, 62, 62]];
-      plan.forEach(function (group) {
-        boxes.push([group.hub[0], group.hub[1], 59, 38]);
-        group.leaves.forEach(function (p) { boxes.push([p[0], p[1], leafW / 2, leafH / 2]); });
-      });
-    } while (b < 900 && netCollides(boxes));
-    var cx = w / 2, cy = b + leafH / 2 + 4;
-    box.style.setProperty('--leaf-w', leafW + 'px');
-    box.style.height = 2 * cy + 'px';
-    svg.setAttribute('viewBox', '0 0 ' + w + ' ' + 2 * cy);
-
-    function place(el, x, y) { el.style.left = x.toFixed(1) + 'px'; el.style.top = y.toFixed(1) + 'px'; }
-    function xy(x, y) { return x.toFixed(1) + ' ' + y.toFixed(1); }
-    var trunks = '', twigs = '';
-    areas.forEach(function (area, i) {
-      var type = area.getAttribute('data-group');
-      var attrs = ' data-group="' + esc(type) + '"';
-      var hx = cx + plan[i].hub[0], hy = cy + plan[i].hub[1];
-      place(area.querySelector('.net-hub'), hx, hy);
-      trunks += '<path class="trunk t-' + esc(type) + '"' + attrs + ' d="M' + xy(cx, cy) + ' L' + xy(hx, hy) + '"/>';
-      Array.prototype.forEach.call(area.querySelectorAll('.net-leaf'), function (leaf, j) {
-        var lx = cx + plan[i].leaves[j][0], ly = cy + plan[i].leaves[j][1];
-        place(leaf, lx, ly);
-        /* Kurve: verlässt den Bereich von der Mitte weg und kommt von innen beim Projekt an */
-        var dist = Math.hypot(lx - hx, ly - hy);
-        var hl = Math.hypot(hx - cx, hy - cy) || 1, ll = Math.hypot(lx - cx, ly - cy) || 1;
-        var c1 = xy(hx + (hx - cx) / hl * dist * 0.28, hy + (hy - cy) / hl * dist * 0.28);
-        var c2 = xy(lx - (lx - cx) / ll * dist * 0.35, ly - (ly - cy) / ll * dist * 0.35);
-        twigs += '<path class="t-' + esc(type) + (leaf.classList.contains('is-wip') ? ' is-wip' : '') + '"' + attrs + ' d="M' + xy(hx, hy) + ' C' + c1 + ' ' + c2 + ' ' + xy(lx, ly) + '"/>';
-      });
-    });
-    svg.innerHTML = twigs + trunks;
-    applyNet();
-  }
-
-  /* Projekte eines Bereichs sind nur sichtbar, solange darauf gezeigt wird oder er per Klick offen gehalten wird */
-  function applyNet() {
-    $('#net').querySelectorAll('[data-group]').forEach(function (el) {
-      var group = el.getAttribute('data-group');
-      var pinned = !!state.netPinned[group];
-      el.classList.toggle('open', pinned || netHover === group);
-      el.classList.toggle('pinned', pinned);
-      var hub = el.querySelector('.net-hub');
-      if (hub) hub.setAttribute('aria-expanded', String(pinned || netHover === group));
-    });
-  }
-  function hoverNet(group, delay) {
-    clearTimeout(netTimer);
-    if (group === netHover) return;
-    if (!delay) { netHover = group; applyNet(); return; }
-    netTimer = setTimeout(function () { netHover = group; applyNet(); }, delay);
-  }
-  function toggleNet(group) {
-    clearTimeout(netTimer);
-    if (state.netPinned[group]) { delete state.netPinned[group]; netHover = null; }
-    else state.netPinned[group] = true;
-    applyNet();
-  }
-  function groupOf(target) {
-    var hit = target.closest('.net-hub, .net-leaf');
-    return hit ? hit.closest('[data-group]').getAttribute('data-group') : null;
-  }
-  function bindNet() {
-    var box = $('#net');
-    /* Maus und Stift: Zeigen öffnet. Über freier Fläche bleibt der Bereich offen, damit man die Projekte erreicht.
-       Auf Touch-Geräten öffnet nur das Antippen. */
-    box.addEventListener('pointerover', function (e) {
-      if (e.pointerType === 'touch') return;
-      var group = groupOf(e.target);
-      if (group) hoverNet(group, netHover && netHover !== group ? 120 : 0);
-      else clearTimeout(netTimer);
-    });
-    box.addEventListener('pointerleave', function (e) { if (e.pointerType !== 'touch') hoverNet(null, 250); });
-    box.addEventListener('focusin', function (e) {
-      var group = groupOf(e.target);
-      if (group && e.target.matches(':focus-visible')) hoverNet(group);
-    });
-    box.addEventListener('focusout', function (e) { if (e.relatedTarget && !box.contains(e.relatedTarget)) hoverNet(null); });
-    if ('ResizeObserver' in window) new ResizeObserver(function () { requestAnimationFrame(layoutNet); }).observe(box);
-    else window.addEventListener('resize', layoutNet);
-  }
-
   /* ---------- Detail-Panel ---------- */
   function whereButtons(p) {
     return availOrdered(p).map(function (a, i) {
@@ -1100,7 +744,7 @@
     h += '<div class="drawer-scroll">';
     if (p.preview) h += '<img class="drawer-img" src="' + esc(previewOf(p)) + '" alt="" decoding="async">';
     h += '<p class="d-lead">' + esc(pick(p.description)) + '</p>';
-    h += tagList(p, 'd-tags');
+    h += tagList(p);
 
     h += '<section class="d-block"><h3>' + esc(s('d.status')) + '</h3>' + stepper(p) +
       '<p class="muted">' + esc(p.stageNote ? pick(p.stageNote) : (p.status === 'live' ? s('d.liveNote') : '')) + '</p></section>';
@@ -1152,32 +796,12 @@
     if (m && byId(m[1])) openProject(m[1], true);
   }
 
-  /* ---------- Einblend-Animation ---------- */
-  var io = null;
-  function observeReveal(root) {
-    var els = (root || document).querySelectorAll('.card, .reveal');
-    if (!('IntersectionObserver' in window) || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      els.forEach(function (el) { el.classList.add('in'); });
-      return;
-    }
-    if (!io) {
-      io = new IntersectionObserver(function (entries) {
-        entries.forEach(function (en) {
-          if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); }
-        });
-      }, { rootMargin: '0px 0px -8% 0px', threshold: 0.05 });
-    }
-    els.forEach(function (el) { if (!el.classList.contains('in')) io.observe(el); });
-  }
-
   /* ---------- Start ---------- */
   function renderAll() {
     if (!data) return;
     renderStats();
-    renderFilters();
-    renderGrid();
+    renderList();
     renderTimeline();
-    renderNet();
     var d = $('#drawer');
     if (d && d.open && d.dataset.pid) openProject(d.dataset.pid, true);
     else if (d && d.open && d.dataset.note) openChange(d.dataset.note);
@@ -1192,31 +816,10 @@
     document.addEventListener('click', function (e) {
       var open = e.target.closest('[data-open]');
       if (open) { openProject(open.getAttribute('data-open')); return; }
-      var ft = e.target.closest('[data-ftype]');
-      if (ft) { state.type = ft.getAttribute('data-ftype'); update(); return; }
-      var fs = e.target.closest('[data-fstatus]');
-      if (fs) { state.status = fs.getAttribute('data-fstatus'); update(); return; }
-      var ftag = e.target.closest('[data-ftag]');
-      if (ftag) { toggleTag(ftag.getAttribute('data-ftag')); update(); return; }
-      var tgl = e.target.closest('[data-tags-toggle]');
-      if (tgl) { state.tagsOpen = !state.tagsOpen; renderFilters(); return; }
-      var cm = e.target.closest('[data-cards-more]');
-      if (cm) { showMore(cm.getAttribute('data-cards-more')); return; }
-      var cl = e.target.closest('[data-cards-less]');
-      if (cl) { showLess(cl.getAttribute('data-cards-less'), cl); return; }
-      var nr = e.target.closest('[data-net-rest]');
-      if (nr) { showInList(nr.getAttribute('data-net-rest'), 'all'); return; }
+      var more = e.target.closest('[data-list]');
+      if (more) { moreInList(more); return; }
       var tag = e.target.closest('[data-tag]');
-      if (tag) {
-        toggleTag(tag.getAttribute('data-tag'));
-        var fromDrawer = drawer && drawer.contains(tag);
-        if (fromDrawer) drawer.close();
-        update();
-        if (fromDrawer) $('#loesungen').scrollIntoView({ behavior: 'smooth' });
-        return;
-      }
-      var area = e.target.closest('[data-area]');
-      if (area) { toggleNet(area.getAttribute('data-area')); return; }
+      if (tag) { drawer.close(); search(tag.getAttribute('data-tag')); return; }
       var node = e.target.closest('[data-tl-node]');
       if (node) { selectNode(node.getAttribute('data-tl-node')); return; }
       var note = e.target.closest('[data-tl-note]');
@@ -1224,25 +827,16 @@
       if (e.target.closest('[data-tl-close]')) { closePanel(); return; }
       var page = e.target.closest('[data-tl-page]');
       if (page) { turnPage(+page.getAttribute('data-tl-page')); return; }
-      var tlf = e.target.closest('[data-tl-type], [data-tl-status]');
-      if (tlf) { pickTimelineFilter(tlf); return; }
       var tlr = e.target.closest('[data-tl-rows]');
       if (tlr) { moreRows(tlr); return; }
       if (e.target.closest('[data-tl-all]')) { state.tlAll = !state.tlAll; renderPanel(); $('[data-tl-all]').focus({ preventScroll: true }); return; }
       var st = e.target.closest('[data-stat]');
-      if (st) showInList('all', st.getAttribute('data-stat'));
+      if (st) showStatus(st.getAttribute('data-stat'));
     });
-    bindNet();
     bindTimeline();
     $('#search').addEventListener('input', function (e) { state.q = e.target.value.trim(); update(); });
-    $('#tl-search').addEventListener('input', function (e) { state.tlQ = e.target.value.trim(); filterTimeline(); });
-    $('#tl-reset').addEventListener('click', function () {
-      state.tlType = 'all'; state.tlStatus = 'all'; state.tlQ = '';
-      $('#tl-search').value = '';
-      filterTimeline();
-    });
     $('#reset-filters').addEventListener('click', function () {
-      state.type = 'all'; state.status = 'all'; state.q = ''; state.tags = [];
+      state.status = 'all'; state.q = '';
       $('#search').value = '';
       update();
     });
@@ -1251,7 +845,6 @@
 
   function start() {
     bind();
-    observeReveal(document);
     function load(url) { return fetch(url, { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }); }
     /* Ohne Verlauf oder Neuerungen bleibt die Seite nutzbar: der Zeitstrahl zeigt dann weniger */
     Promise.all([load('projects.json'), load('history.json').catch(function () { return { events: [] }; }), load('releases.json').catch(function () { return { notes: {} }; })])
@@ -1262,10 +855,14 @@
         data = json;
         projects = json.projects.slice().sort(function (a, b) { return (a.order || 0) - (b.order || 0); });
         projects.forEach(function (p) { if (p.type === 'app') p.type = 'android'; }); /* alter Typname */
-        buildTags();
-        readUrl();
+        var area = readUrl();
         renderAll();
         syncSupport();
+        syncUrl();
+        /* Die Abschnitte entstehen erst jetzt: Sprungziele (Bereich, Zeitplan, Über uns) noch einmal anfahren */
+        var anchor = area || (/^#(?!projekt-)[\w-]+$/.test(location.hash) ? location.hash.slice(1) : '');
+        var target = anchor && document.getElementById(anchor);
+        if (target) target.scrollIntoView({ behavior: 'instant' });
         openFromHash();
       })
       .catch(function () {

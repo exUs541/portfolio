@@ -21,11 +21,11 @@ Zweisprachig (DE/EN), statisch, ohne Build-Schritt.
 Die Seite zeigt auf einen Blick, was es schon gibt, woran gearbeitet wird und wann es fertig wird. Läuft als statische Seite auf
 [GitHub Pages](https://exus541.github.io/portfolio/), ohne Framework und ohne Build-Schritt.
 
-- **Eine Datenquelle:** Alle Projekte stehen in [`projects.json`](projects.json). Karten, Filter, Zeitplan, Netz, Detailfenster und Kennzahlen rendern sich daraus.
-- **Zeitstrahl:** nach Jahren, mit einem Symbol je Projekt und Monat aus [`history.json`](history.json), dahinter Heute und die geplanten Termine. Zeigen nennt Titel, Datum und Art, ein Klick die Neuerungen aus [`releases.json`](releases.json), ein Klick auf eine Neuerung öffnet das Seitenmenü mit allen Details.
-- **Netz der Bereiche:** zeigt, wo exUs541 aktiv ist (eine Art = ein Bereich, daran die Projekte). Auf breiten Bildschirmen als Netz, auf schmalen als Baum.
+- **Eine Datenquelle:** Alle Projekte stehen in [`projects.json`](projects.json). Produktliste, Zeitplan, Detailfenster und Kennzahlen rendern sich daraus.
+- **Nach Bereichen:** Browser-Extensions, Windows & Spiele, VR und Android, je Produkt eine Zeile mit Stand und Store-Links. Eine Sprungleiste führt zu den Bereichen.
+- **Zeitstrahl:** dieselben Bereiche, eine Zeile je Produkt, mit einem Symbol je Monat aus [`history.json`](history.json), dahinter Heute und die geplanten Termine. Zeigen nennt Titel, Datum und Art, ein Klick die Neuerungen aus [`releases.json`](releases.json), ein Klick auf eine Neuerung öffnet das Seitenmenü mit allen Details.
 - **Zweisprachig:** Deutsch und Englisch. Die Sprache folgt der Browser-Einstellung und lässt sich umschalten.
-- **Filtern und suchen:** nach Art, Status und Tags, mit Direktlinks wie `?typ=extension` oder `#projekt-nestwise`.
+- **Suchen:** nach Name, Funktion oder Tag; die Kennzahlen oben filtern nach Stand. Direktlinks wie `?typ=vr`, `?q=steam`, `#bereich-vr` oder `#projekt-nestwise`.
 - **Store-Links:** Chrome Web Store und Edge Add-ons. Wer die Seite in Edge öffnet, sieht den Edge-Link zuerst.
 - **Gut zu finden und zu teilen:** Beschreibungen, Canonical-Links, Open Graph, strukturierte Daten (JSON-LD) und Sitemap.
 - **Automatisch aktuell:** Neue Versionen der Extensions tragen sich per GitHub Actions in den Changelog ein.
@@ -34,7 +34,7 @@ Die Seite zeigt auf einen Blick, was es schon gibt, woran gearbeitet wird und wa
 ## Aufbau
 
 ```text
-index.html, main.js     Startseite und Logik (Filter, Suche, Detailfenster)
+index.html, main.js     Startseite und Logik (Bereiche, Suche, Detailfenster)
 site.js                 gemeinsam: Sprache DE/EN, Icons, Kopfzeile
 style.css               Design (Farben als Variablen ganz oben)
 projects.json           Daten aller Projekte, Spenden- und Social-Links
@@ -88,14 +88,14 @@ Neues Projekt = neuer Eintrag in `projects`, Änderung am Stand = Feld ändern.
 
 | Feld | Bedeutung |
 | --- | --- |
-| `type` | Art, bestimmt Farbe, Filter und Abschnitt: `vr` (VR-App), `android` (Android-App), `game` (PC-Spiel), `mod` (PC-Spiel-Mod), `desktop` (PC-Anwendung), `extension` (Browser-Extension). Eine Art erscheint auf der Seite, sobald es dazu ein Projekt gibt |
+| `type` | Art, bestimmt Farbe und Bereich (`desktop`, `mod` und `game` stehen zusammen unter „Windows & Spiele“): `vr` (VR-App), `android` (Android-App), `game` (PC-Spiel), `mod` (PC-Spiel-Mod), `desktop` (PC-Anwendung), `extension` (Browser-Extension). Ein Bereich erscheint auf der Seite, sobald es dazu ein Projekt gibt |
 | `status` | `live` (verfügbar), `beta` (nutzbar, noch im Test), `dev` (in Entwicklung) |
 | `stage` | Fortschrittsbalken: `1` Idee · `2` Entwicklung · `3` Test & Store · `4` Verfügbar |
 | `eta` | geplanter Termin als Quartal `"2027-Q1"`, oder `"open"` (Termin offen). Bei `live` weglassen |
 | `etaWhat` | wo es dann erscheint, z. B. „Meta Horizon Store“ |
-| `availability` | Fundorte. `url: null` + `"soon": true` zeigt „… · geplant“ ohne Link. `kind`: `chrome`, `edge`, `github`, `web`, `play`, `meta`, `soon`. Wer die Seite im Edge-Browser öffnet, sieht den `edge`-Link zuerst. Auf den Kacheln zeigen `chrome` und `edge` nur kurze Buttons („Chrome“, „Edge“), der volle `label` steht im Tooltip und im Detailfenster |
+| `availability` | Fundorte. `url: null` + `"soon": true` zeigt „… · geplant“ ohne Link. `kind`: `chrome`, `edge`, `github`, `web`, `play`, `meta`, `soon`. Wer die Seite im Edge-Browser öffnet, sieht den `edge`-Link zuerst. In der Produktliste zeigen `chrome`, `edge`, `github` und `meta` kurze Buttons („Chrome“, „Edge“, „Download“, „Meta Store“), der volle `label` steht im Tooltip und im Detailfenster |
 | `stageNote`, `note` | Satz zum aktuellen Stand bzw. Hinweis (z. B. Geräte-Einschränkung) |
-| `tags` | Stichwörter, nach denen man filtern und suchen kann, je Sprache gleich viele und in gleicher Reihenfolge, z. B. `"de": ["Fokus", "Spiel"], "en": ["Focus", "Game"]`. Gleiche Tags bei mehreren Projekten werden automatisch zusammengefasst |
+| `tags` | Stichwörter, nach denen man suchen kann (im Detailfenster anklickbar), je Sprache gleich viele und in gleicher Reihenfolge, z. B. `"de": ["Fokus", "Spiel"], "en": ["Focus", "Game"]`. |
 | `icon`, `preview` | Bilder aus `assets/projects/` (`null` = Platzhalter-Symbol) |
 | `detail` | Pfad zur Detailseite (nur Extensions), z. B. `details/webnote.html` |
 | `basedOn` | Optional bei Weiterentwicklungen fremder Projekte: `{ "name": "…", "url": "…" }` zeigt im Detailfenster den Link „Basiert auf …“ zum Original |
@@ -111,7 +111,7 @@ Texte sind immer zweisprachig als `{ "de": "…", "en": "…" }`.
 ### Weitere Texte
 
 - **Spendenseiten:** unter `site.support` in `projects.json` weitere Einträge ergänzen (z. B. Ko-fi, PayPal.me, GitHub Sponsors). Sie erscheinen automatisch als Buttons im Bereich „Unterstützen“.
-- **Texte der Startseite** (Hero, „Über uns“, „Unterstützen“) stehen in [`index.html`](index.html) (Deutsch) und als englische Übersetzung in [`site.js`](site.js) (Objekt `EN`, gleicher Schlüssel wie das `data-i18n`-Attribut).
+- **Texte der Startseite** (Kopf, „Über uns“, „Unterstützen“) stehen in [`index.html`](index.html) (Deutsch) und als englische Übersetzung in [`site.js`](site.js) (Objekt `EN`, gleicher Schlüssel wie das `data-i18n`-Attribut).
 - **Marke:** Den Namen „exUs541“ gibt es in allen HTML-Dateien. Für eine Umbenennung ist „Suchen und Ersetzen“ über alle Dateien nötig.
 
 ## Automatisierung
