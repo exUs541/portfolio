@@ -118,7 +118,6 @@
     {"project": "befit", "date": "2026-09-26", "version": "1.1.15", "kind": "update"},
     {"project": "befit", "date": "2026-11-01", "version": "1.1.16", "kind": "update"},
     {"project": "sapsignavio", "date": "2026-11-12", "version": "1.9.1.9", "kind": "update"},
-    {"project": "sapsignavio", "date": "2026-11-16", "version": "1.9.1.10", "kind": "update"},
     {"project": "perspectives", "date": "2026-11-18", "version": "1.1.1", "kind": "first"},
     {"project": "kleinanzeigen", "date": "2026-11-23", "version": "1.1.1", "kind": "update"},
     {"project": "syncscrollpro", "date": "2026-11-24", "version": "3.1.0", "kind": "update"},
