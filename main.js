@@ -28,6 +28,8 @@
     'area.vr': { de: 'VR', en: 'VR' },
     'area.android': { de: 'Android', en: 'Android' },
     'area.desktop': { de: 'Windows', en: 'Windows' },
+    'net.rest': { de: '{n} weitere in {name} – in der Übersicht zeigen', en: '{n} more in {name} – show in the overview' },
+    'net.restShort': { de: 'weitere zeigen', en: 'show more' },
     'net.area.one': { de: '{name}: {n} Projekt – klicken, um es offen zu halten', en: '{name}: {n} project – click to keep it open' },
     'net.area.many': { de: '{name}: {n} Projekte – klicken, um sie offen zu halten', en: '{name}: {n} projects – click to keep them open' },
     'tags.more': { de: 'Alle Tags ({n})', en: 'All tags ({n})' },
@@ -124,9 +126,10 @@
   var TYPES = ['vr', 'android', 'game', 'mod', 'desktop', 'extension'];
   var TYPE_ICON = { vr: 'vr', android: 'phone', game: 'gamepad', mod: 'gamepad', desktop: 'monitor', extension: 'puzzle' };
   var TAGS_COLLAPSED = 8;
-  var LIVE_COLLAPSED = 8; /* so viele Kacheln zeigt „Heute verfügbar“ vor „Mehr anzeigen“ */
+  var NET_LEAVES = 8; /* so viele Plätze hat ein Bereich im Netz höchstens; reicht das nicht, führt der letzte zur gefilterten Übersicht */
+  var NET_TOTAL = 18; /* so viele Plätze haben alle Bereiche zusammen; sonst überlappen sie im Netz */
   var IS_EDGE = /\bEdg(e|A|iOS)?\//.test(navigator.userAgent || '');
-  var state = { type: 'all', status: 'all', q: '', tags: [], tagsOpen: false, liveOpen: false, netPinned: {}, tlSel: null, tlAll: false, tlPage: 0, tlType: 'all', tlStatus: 'all', tlQ: '', tlExtra: 0 };
+  var state = { type: 'all', status: 'all', q: '', tags: [], tagsOpen: false, more: { works: 0, live: 0 }, netPinned: {}, tlSel: null, tlAll: false, tlPage: 0, tlType: 'all', tlStatus: 'all', tlQ: '', tlExtra: 0 };
   var tagMap = {};
   var $ = function (sel, root) { return (root || document).querySelector(sel); };
   var drawer = null;
@@ -335,55 +338,69 @@
     $('#filter-tags').innerHTML = tg;
   }
 
-  /* Kacheln einer Gruppe in einem Raster: gleiche Arten stehen beieinander (Reihenfolge der Arten, dann Reihenfolge in projects.json) */
-  function gridOf(list, cardFn, gridCls) {
-    var sorted = list.slice().sort(function (a, b) {
-      var ia = TYPES.indexOf(a.type), ib = TYPES.indexOf(b.type);
-      return ((ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib)) || ((a.order || 0) - (b.order || 0));
-    });
-    return '<div class="grid ' + gridCls + '">' + sorted.map(cardFn).join('') + '</div>';
-  }
+  /* „In Arbeit“ und „Heute verfügbar“ zeigen zuerst wenige Kacheln, „Mehr anzeigen“ hängt weitere an.
+     Gebaut wird nur, was zu sehen ist – so bleibt die Seite auch mit sehr vielen Projekten leicht. */
+  var GROUPS = {
+    works: { first: 6, step: 12, card: cardLarge, grid: 'grid-lg' },
+    live: { first: 8, step: 24, card: cardSmall, grid: 'grid-sm' }
+  };
+  var groupLists = {};
 
-  /* „Heute verfügbar“: zugeklappt nur die ersten Kacheln. Blendet nur ein und aus (kein neues Rendern), damit der Fokus auf dem Button bleibt. */
-  function syncLiveLimit() {
-    var btn = $('[data-live-toggle]');
-    if (!btn) return;
-    document.querySelectorAll('#results .grid-sm > .card').forEach(function (card, i) {
-      card.hidden = !state.liveOpen && i >= LIVE_COLLAPSED;
-    });
-    btn.setAttribute('aria-expanded', state.liveOpen);
-    btn.innerHTML = '<span>' + esc(s(state.liveOpen ? 'live.less' : 'live.more')) + '</span>' + icon(state.liveOpen ? 'chevron-up' : 'chevron-down');
+  /* Gleiche Arten stehen beieinander (Reihenfolge der Arten, dann Reihenfolge in projects.json) */
+  function byTypeOrder(a, b) {
+    var ia = TYPES.indexOf(a.type), ib = TYPES.indexOf(b.type);
+    return ((ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib)) || ((a.order || 0) - (b.order || 0));
   }
-  function toggleLive(btn) {
-    var before = btn.getBoundingClientRect().top;
-    state.liveOpen = !state.liveOpen;
-    syncLiveLimit();
+  function shownCount(key) { return Math.min(groupLists[key].length, GROUPS[key].first + state.more[key]); }
+  function cardsHtml(key, from, to) { return groupLists[key].slice(from, to).map(GROUPS[key].card).join(''); }
+  function moreHtml(key) {
+    var shown = shownCount(key);
+    function btn(what, label, ic) { return '<button type="button" class="btn btn-ghost" data-cards-' + what + '="' + key + '"><span>' + esc(s(label)) + '</span>' + icon(ic) + '</button>'; }
+    return (shown < groupLists[key].length ? btn('more', 'live.more', 'chevron-down') : '') +
+      (shown > GROUPS[key].first ? btn('less', 'live.less', 'chevron-up') : '');
+  }
+  function groupHtml(key) {
+    var more = moreHtml(key);
+    return '<section class="group" aria-labelledby="g-' + key + '"><div class="group-head"><h3 id="g-' + key + '">' + esc(s('g.' + key + '.t')) + '</h3><p>' + esc(s('g.' + key + '.d')) + '</p></div>' +
+      '<div class="grid ' + GROUPS[key].grid + '" data-cards="' + key + '">' + cardsHtml(key, 0, shownCount(key)) + '</div>' +
+      (more ? '<div class="show-more" data-cards-buttons="' + key + '">' + more + '</div>' : '') + '</section>';
+  }
+  /* Buttons neu setzen und den Fokus auf dem gedrückten (oder dem verbliebenen) halten */
+  function syncMore(key, pressed) {
+    var box = $('[data-cards-buttons="' + key + '"]');
+    box.innerHTML = moreHtml(key);
+    var btn = $('[data-cards-' + pressed + ']', box) || $('button', box);
+    if (btn) btn.focus({ preventScroll: true });
+    return btn;
+  }
+  function showMore(key) {
+    var grid = $('[data-cards="' + key + '"]'), from = shownCount(key);
+    state.more[key] += GROUPS[key].step;
+    grid.insertAdjacentHTML('beforeend', cardsHtml(key, from, shownCount(key)));
+    syncMore(key, 'more');
+    observeReveal(grid);
+  }
+  function showLess(key, pressed) {
+    var top = pressed.getBoundingClientRect().top;
+    var grid = $('[data-cards="' + key + '"]');
+    state.more[key] = 0;
+    while (grid.children.length > GROUPS[key].first) grid.removeChild(grid.lastElementChild);
+    var btn = syncMore(key, 'less');
     /* Beim Zuklappen rutscht die Seite nach oben: Button an derselben Stelle halten */
-    if (!state.liveOpen) window.scrollBy({ top: btn.getBoundingClientRect().top - before, behavior: 'instant' });
+    if (btn) window.scrollBy({ top: btn.getBoundingClientRect().top - top, behavior: 'instant' });
   }
 
   var firstRender = true;
   function renderGrid() {
     var list = projects.filter(function (p) { return matches(p); });
-    var works = list.filter(function (p) { return p.status !== 'live'; });
-    var live = list.filter(function (p) { return p.status === 'live'; });
-    var html = '';
-    if (works.length) {
-      html += '<section class="group" aria-labelledby="g-works"><div class="group-head"><h3 id="g-works">' + esc(s('g.works.t')) + '</h3><p>' + esc(s('g.works.d')) + '</p></div>' +
-        gridOf(works, cardLarge, 'grid-lg') + '</section>';
-    }
-    if (live.length) {
-      html += '<section class="group" aria-labelledby="g-live"><div class="group-head"><h3 id="g-live">' + esc(s('g.live.t')) + '</h3><p>' + esc(s('g.live.d')) + '</p></div>' +
-        gridOf(live, cardSmall, 'grid-sm') +
-        (live.length > LIVE_COLLAPSED ? '<div class="show-more"><button type="button" class="btn btn-ghost" data-live-toggle></button></div>' : '') +
-        '</section>';
-    }
+    groupLists.works = list.filter(function (p) { return p.status !== 'live'; }).sort(byTypeOrder);
+    groupLists.live = list.filter(function (p) { return p.status === 'live'; }).sort(byTypeOrder);
+    var html = ['works', 'live'].filter(function (k) { return groupLists[k].length; }).map(groupHtml).join('');
     if (!list.length) {
       html = '<div class="empty"><p><strong>' + esc(s('empty.t')) + '</strong></p><p>' + esc(s('empty.d')) + '</p></div>';
     }
     var box = $('#results');
     box.innerHTML = html;
-    syncLiveLimit();
     box.classList.toggle('is-updating', !firstRender);
     firstRender = false;
     var n = list.length;
@@ -439,7 +456,8 @@
       return '<li><button type="button" class="stat stat-' + st + '" data-stat="' + st + '"><b>' + n(st) + '</b><span>' + esc(s('stat.' + st)) + '</span></button></li>';
     }).join('');
     if (next) {
-      html += '<li><a class="stat stat-next" href="#zeitplan"><b>' + esc(next.label) + '</b><span>' + esc(s('stat.next')) + ' · ' + esc(next.names.join(', ')) + '</span></a></li>';
+      var who = next.names.slice(0, 2).join(', ') + (next.names.length > 2 ? ' +' + (next.names.length - 2) : '');
+      html += '<li><a class="stat stat-next" href="#zeitplan"><b>' + esc(next.label) + '</b><span>' + esc(s('stat.next')) + ' · ' + esc(who) + '</span></a></li>';
     }
     $('#hero-stats').innerHTML = html;
   }
@@ -857,21 +875,36 @@
 
   function areaLabel(type) { return S['area.' + type] ? s('area.' + type) : typePlural(type); }
 
+  /* Plätze je Bereich: bei vielen vollen Bereichen weniger als NET_LEAVES, aber mindestens 3 */
+  function netCap(sizes) {
+    var cap = NET_LEAVES;
+    while (cap > 3 && sizes.reduce(function (sum, n) { return sum + Math.min(n, cap); }, 0) > NET_TOTAL) cap--;
+    return cap;
+  }
+
   function renderNet() {
     var box = $('#net');
     var html = '<svg class="net-lines" aria-hidden="true" focusable="false"></svg>' +
       '<div class="net-core">exUs<span>541</span></div><ul class="net-areas">';
-    presentTypes().forEach(function (t) {
-      var items = projects.filter(function (p) { return p.type === t; });
+    var types = presentTypes();
+    var groups = types.map(function (t) { return projects.filter(function (p) { return p.type === t; }); });
+    var cap = netCap(groups.map(function (items) { return items.length; }));
+    types.forEach(function (t, i) {
+      var items = groups[i];
       var label = areaLabel(t);
       var hint = esc(s(items.length === 1 ? 'net.area.one' : 'net.area.many', { name: label, n: items.length }));
+      var shown = items.length > cap ? items.slice(0, cap - 1) : items;
+      var rest = items.length - shown.length;
+      var restHint = rest ? esc(s('net.rest', { n: rest, name: label })) : '';
       html += '<li class="net-area t-' + esc(t) + '" data-group="' + esc(t) + '">' +
         '<button type="button" class="net-hub" data-area="' + esc(t) + '" title="' + hint + '" aria-label="' + hint + '" aria-expanded="false">' + icon(typeIcon(t)) + '<span>' + esc(label) + '</span><em>' + items.length + '</em></button>' +
-        '<ul class="net-leaves">' + items.map(function (p) {
+        '<ul class="net-leaves">' + shown.map(function (p) {
           var tip = esc(p.name + ' · ' + s('status.' + p.status));
           return '<li><button type="button" class="net-leaf' + (p.status === 'live' ? '' : ' is-wip') + '" data-open="' + esc(p.id) + '" title="' + tip + '" aria-label="' + tip + '">' +
             projectIcon(p) + '<span class="net-name">' + esc(p.name) + '</span></button></li>';
-        }).join('') + '</ul></li>';
+        }).join('') +
+        (rest ? '<li><button type="button" class="net-leaf net-rest" data-net-rest="' + esc(t) + '" title="' + restHint + '" aria-label="' + restHint + '"><b>+' + rest + '</b><span class="net-name">' + esc(s('net.restShort')) + '</span></button></li>' : '') +
+        '</ul></li>';
     });
     box.innerHTML = html + '</ul>';
     netHover = null;
@@ -1167,8 +1200,12 @@
       if (ftag) { toggleTag(ftag.getAttribute('data-ftag')); update(); return; }
       var tgl = e.target.closest('[data-tags-toggle]');
       if (tgl) { state.tagsOpen = !state.tagsOpen; renderFilters(); return; }
-      var lt = e.target.closest('[data-live-toggle]');
-      if (lt) { toggleLive(lt); return; }
+      var cm = e.target.closest('[data-cards-more]');
+      if (cm) { showMore(cm.getAttribute('data-cards-more')); return; }
+      var cl = e.target.closest('[data-cards-less]');
+      if (cl) { showLess(cl.getAttribute('data-cards-less'), cl); return; }
+      var nr = e.target.closest('[data-net-rest]');
+      if (nr) { showInList(nr.getAttribute('data-net-rest'), 'all'); return; }
       var tag = e.target.closest('[data-tag]');
       if (tag) {
         toggleTag(tag.getAttribute('data-tag'));
