@@ -82,47 +82,25 @@
     </header>
 
     <main id="main">
-        <!-- Hero -->
+        <!-- Kopf -->
         <section class="hero">
             <div class="container">
-                <div class="hero-inner">
-                    <p class="pill" data-i18n="hero.pill">Hobbyprojekt – entwickelt neben dem Beruf</p>
-                    <h1 data-i18n="hero.title">Software, die <em>einfach hilft.</em></h1>
-                    <p class="lead" data-i18n="hero.lead">exUs541 baut Browser-Extensions, VR-Apps und Apps für den Alltag. Hier siehst du auf einen Blick, was es schon gibt, woran wir arbeiten und wann es fertig wird.</p>
-                    <div class="hero-actions">
-                        <a class="btn btn-dark" href="#loesungen"><span data-i18n="hero.cta1">Lösungen entdecken</span><span data-icon="arrow-right"></span></a>
-                        <a class="btn btn-ghost" href="#zeitplan" data-i18n="hero.cta2">Was kommt wann?</a>
-                    </div>
-                    <ul class="hero-stats" id="hero-stats"></ul>
-                </div>
+                <h1 data-i18n="hero.title">Software, die <em>einfach hilft.</em></h1>
+                <p class="lead" data-i18n="hero.lead">Browser-Extensions, Windows-Tools, Spiele-Mods, VR- und Android-Apps: was es schon gibt, was gerade entsteht und wann es fertig wird.</p>
+                <ul class="hero-stats" id="hero-stats"></ul>
             </div>
         </section>
 
-        <!-- Lösungen -->
-        <section class="section" id="loesungen">
+        <!-- Lösungen, nach Bereichen -->
+        <section class="solutions" id="loesungen" aria-labelledby="sol-title">
             <div class="container">
-                <div class="section-head">
-                    <h2 data-i18n="sol.title">Unsere Lösungen</h2>
-                    <p data-i18n="sol.sub">Filtere nach Art, Stand oder Tag. Ein Klick auf eine Karte zeigt alle Details, Fundorte und den geplanten Termin.</p>
-                </div>
-
-                <div class="toolbar">
-                    <div class="filter-row">
-                        <span class="filter-label" data-i18n="sol.type">Art</span>
-                        <div class="fgroup" id="filter-type" role="group" aria-label="Art"></div>
-                    </div>
-                    <div class="filter-row">
-                        <span class="filter-label" data-i18n="sol.status">Stand</span>
-                        <div class="fgroup" id="filter-status" role="group" aria-label="Stand"></div>
-                        <label class="search">
-                            <span data-icon="search"></span>
-                            <input id="search" type="search" autocomplete="off" placeholder="Suchen: Name, Funktion, Tag" aria-label="Lösungen durchsuchen" data-i18n-ph="sol.search" data-i18n-aria="sol.searchlabel">
-                        </label>
-                    </div>
-                    <div class="filter-row">
-                        <span class="filter-label" data-i18n="sol.tags">Tags</span>
-                        <div class="fgroup" id="filter-tags" role="group" aria-label="Tags"></div>
-                    </div>
+                <h2 class="sr-only" id="sol-title" data-i18n="sol.title">Unsere Lösungen</h2>
+                <div class="jumpbar">
+                    <nav class="fgroup" id="jump" aria-label="Zu einem Bereich springen" data-i18n-aria="sol.jump"></nav>
+                    <label class="search">
+                        <span data-icon="search"></span>
+                        <input id="search" type="search" autocomplete="off" placeholder="Suchen: Name, Funktion, Tag" aria-label="Lösungen durchsuchen" data-i18n-ph="sol.search" data-i18n-aria="sol.searchlabel">
+                    </label>
                 </div>
                 <div class="results-bar">
                     <span id="result-count" aria-live="polite"></span>
@@ -142,135 +120,57 @@
             <div class="container">
                 <div class="section-head">
                     <h2 data-i18n="tl.title">Was war, was kommt</h2>
-                    <p data-i18n="tl.sub">Eine Zeile je Produkt: Die Rakete steht für die Veröffentlichung, der Pfeil für einen Monat mit Updates, die Uhr für unsere nächsten Ziele. Zeig auf ein Zeichen für das Wichtigste, klick es an, um die Neuerungen zu sehen. Künftige Termine sind Zielwerte, keine Zusagen – wir entwickeln neben dem Beruf.</p>
+                    <p data-i18n="tl.sub">Zeig auf ein Zeichen für das Wichtigste, klick es an, um die Neuerungen zu sehen. Künftige Termine sind Zielwerte, keine Zusagen.</p>
                 </div>
                 <div class="yt-card">
-                    <div class="yt-filters">
-                        <div class="filter-row">
-                            <span class="filter-label" data-i18n="sol.type">Art</span>
-                            <div class="fgroup" id="tl-type" role="group" aria-label="Art" data-i18n-aria="sol.type"></div>
-                        </div>
-                        <div class="filter-row">
-                            <span class="filter-label" data-i18n="sol.status">Stand</span>
-                            <div class="fgroup" id="tl-status" role="group" aria-label="Stand" data-i18n-aria="sol.status"></div>
-                            <label class="search">
-                                <span data-icon="search"></span>
-                                <input id="tl-search" type="search" autocomplete="off" placeholder="Suchen: Name, Funktion, Tag" aria-label="Zeitstrahl durchsuchen" data-i18n-ph="sol.search" data-i18n-aria="tl.searchlabel">
-                            </label>
-                        </div>
-                        <div class="yt-found">
-                            <span id="tl-count" aria-live="polite"></span>
-                            <button type="button" class="link-btn" id="tl-reset" hidden><span data-icon="rotate"></span><span data-i18n="sol.reset">Filter zurücksetzen</span></button>
-                        </div>
-                    </div>
                     <div class="yt" id="timeline" role="group" aria-label="Zeitstrahl"></div>
                     <ul class="yt-legend" id="tl-legend"></ul>
                 </div>
-                <div class="tl-foot">
-                    <a class="btn btn-ghost btn-sm" href="#support"><span data-icon="heart"></span><span data-i18n="tl.link">Hilf uns, schneller zu werden</span></a>
-                </div>
             </div>
         </section>
 
-        <!-- Netz: Bereiche und Projekte -->
-        <section class="section" id="netz">
-            <div class="container">
-                <div class="section-head">
-                    <h2 data-i18n="net.title">Wo wir mitmischen</h2>
-                    <p data-i18n="net.sub">In diesen Bereichen entwickeln wir und wirken mit. Zeig auf einen Bereich, um seine Projekte zu sehen; Klicken oder Antippen hält sie offen. Ein Klick auf ein Projekt zeigt die Details.</p>
-                </div>
-                <div class="net-card">
-                    <div class="net" id="net"></div>
-                    <p class="net-legend">
-                        <span><i></i><span data-i18n="net.live">Verfügbar</span></span>
-                        <span><i class="wip"></i><span data-i18n="net.wip">Beta oder in Entwicklung</span></span>
-                    </p>
-                </div>
-            </div>
-        </section>
-
-        <!-- Über uns -->
+        <!-- Über uns und Unterstützen -->
         <section class="section" id="about">
             <div class="container about-grid">
                 <div class="about-text">
                     <h2 data-i18n="about.title">Über uns</h2>
                     <p class="about-lead" data-i18n="about.lead">Wir entwickeln das alles aktuell hobbymäßig.</p>
-                    <p data-i18n="about.p1">Hinter exUs541 stecken Menschen mit ganz normalen Berufen. Alle Projekte hier entstehen in unserer Freizeit – abends, am Wochenende und aus purer Begeisterung dafür, nützliche Dinge zu bauen.</p>
-                    <p data-i18n="about.p2">Weil wir berufstätig sind, können wir uns leider nicht ausschließlich auf die Entwicklung konzentrieren. Deshalb dauert manches länger, als wir es selbst gern hätten – und Termine sind Zielwerte, keine Garantien.</p>
-                    <p data-i18n="about.p3">Unser Wunsch: irgendwann mehr Zeit für Software zu haben. Wenn dich unsere Arbeit überzeugt, kannst du uns genau dabei helfen (siehe unten).</p>
-                </div>
-                <div>
-                    <div class="hobby-card">
-                        <strong><span data-icon="clock"></span><span data-i18n="about.badge.t">Aktuell: Hobby neben dem Beruf</span></strong>
-                        <p data-i18n="about.badge.d">Mit genug Unterstützung: mehr Zeit und schnellere Updates.</p>
-                    </div>
+                    <p data-i18n="about.p1">Hinter exUs541 stecken Menschen mit ganz normalen Berufen. Alle Projekte entstehen in unserer Freizeit, deshalb dauert manches länger, als wir es selbst gern hätten.</p>
                     <ul class="values">
                         <li><span class="vi" data-icon="lock"></span><div><h3 data-i18n="about.v1.t">Lokal &amp; privat</h3><p data-i18n="about.v1.d">Unsere Extensions und VR-Apps laufen auf deinem Gerät – ohne Tracking, ohne Werbung.</p></div></li>
                         <li><span class="vi" data-icon="check-circle"></span><div><h3 data-i18n="about.v2.t">Mit Sorgfalt gebaut</h3><p data-i18n="about.v2.d">Schlanke, verständliche Werkzeuge, die ein Problem wirklich lösen.</p></div></li>
                         <li><span class="vi" data-icon="eye"></span><div><h3 data-i18n="about.v3.t">Offen &amp; transparent</h3><p data-i18n="about.v3.d">Öffentliche Roadmap, ehrliche Termine und Quellcode vieler Projekte auf GitHub.</p></div></li>
                     </ul>
                 </div>
-            </div>
-        </section>
-
-        <!-- Unterstützen -->
-        <section class="section" id="support" style="padding-top: 0;">
-            <div class="container">
-                <div class="support-card">
-                    <div class="support-text">
-                        <h2 data-i18n="sup.title">Unterstütze unsere Arbeit</h2>
-                        <p data-i18n="sup.text">Wenn dir unsere Tools gefallen, freuen wir uns riesig über deine Unterstützung – zum Beispiel über Patreon oder andere Spendenplattformen. Jeder Beitrag hilft uns, unsere Arbeitszeit im Beruf zu reduzieren oder irgendwann ganz auf die Entwicklung solcher Programme zu setzen.</p>
-                        <p class="benefit" data-i18n="sup.benefit">Für dich heißt das: schnellere Updates, neue Apps und weniger Wartezeit.</p>
-                        <div class="support-actions" id="support-actions">
-                            <a class="btn btn-warm" href="https://www.patreon.com/c/exus541" target="_blank" rel="noopener noreferrer"><span data-icon="patreon"></span><span>Auf Patreon unterstützen</span></a>
-                        </div>
+                <div class="support-card" id="support">
+                    <h2 data-i18n="sup.title">Unterstütze unsere Arbeit</h2>
+                    <p data-i18n="sup.text">Jeder Beitrag verschafft uns mehr Zeit: zuerst für schnellere Updates, irgendwann vielleicht mit weniger Stunden im Job. Für dich heißt das neue Apps und weniger Wartezeit.</p>
+                    <div class="support-actions" id="support-actions">
+                        <a class="btn btn-warm" href="https://www.patreon.com/c/exus541" target="_blank" rel="noopener noreferrer"><span data-icon="patreon"></span><span>Auf Patreon unterstützen</span></a>
                     </div>
-                    <div class="ladder-box">
-                        <h3 data-i18n="sup.ladder">So wirkt deine Unterstützung</h3>
-                        <ol class="ladder">
-                            <li><span class="step">1</span><div><h4 data-i18n="sup.s1.t">Mehr Zeit für Updates</h4><p data-i18n="sup.s1.d">Bugfixes und neue Funktionen kommen schneller.</p></div></li>
-                            <li><span class="step">2</span><div><h4 data-i18n="sup.s2.t">Weniger Stunden im Job</h4><p data-i18n="sup.s2.d">Wir können unsere Arbeitszeit reduzieren und mehr entwickeln.</p></div></li>
-                            <li><span class="step">3</span><div><h4 data-i18n="sup.s3.t">Volle Konzentration</h4><p data-i18n="sup.s3.d">Im besten Fall arbeiten wir ganz an unseren Programmen.</p></div></li>
-                        </ol>
-                        <div class="free-ways">
-                            <h4 data-i18n="sup.free.t">Auch ohne Geld hilfst du</h4>
-                            <ul>
-                                <li><span data-icon="star"></span><span data-i18n="sup.free.1">Bewerte unsere Extensions im Chrome Web Store</span></li>
-                                <li><span data-icon="share"></span><span data-i18n="sup.free.2">Erzähl Freunden und Kollegen davon</span></li>
-                                <li><span data-icon="message"></span><span data-i18n="sup.free.3">Schick uns Ideen und Fehlerberichte</span></li>
-                            </ul>
-                        </div>
+                    <div class="free-ways">
+                        <h3 data-i18n="sup.free.t">Auch ohne Geld hilfst du</h3>
+                        <ul>
+                            <li><span data-icon="star"></span><span data-i18n="sup.free.1">Bewerte unsere Extensions im Chrome Web Store</span></li>
+                            <li><span data-icon="share"></span><span data-i18n="sup.free.2">Erzähl Freunden und Kollegen davon</span></li>
+                            <li><span data-icon="message"></span><span data-i18n="sup.free.3">Schick uns Ideen und Fehlerberichte</span></li>
+                        </ul>
                     </div>
                 </div>
             </div>
         </section>
 
         <!-- Feedback -->
-        <section class="section section-alt" id="feedback">
-            <div class="container">
-                <div class="section-head">
+        <section class="section-alt fb-section" id="feedback">
+            <div class="container fb-strip">
+                <div>
                     <h2 data-i18n="fb.title">Ideen, Wünsche, Fehler?</h2>
                     <p data-i18n="fb.sub">Deine Rückmeldung bestimmt, was wir als Nächstes bauen.</p>
                 </div>
-                <div class="fb-grid">
-                    <a class="fb-card" href="feedback.html#idea">
-                        <span class="fi" data-icon="lightbulb"></span>
-                        <h3 data-i18n="fb.idea.t">Idee einreichen</h3>
-                        <p data-i18n="fb.idea.d">Dir fehlt eine Funktion oder du hast ein neues Tool im Kopf? Sag es uns.</p>
-                        <span class="link"><span data-i18n="fb.idea.b">Idee einreichen</span><span data-icon="arrow-right"></span></span>
-                    </a>
-                    <a class="fb-card" href="feedback.html#bug">
-                        <span class="fi" data-icon="alert"></span>
-                        <h3 data-i18n="fb.bug.t">Fehler melden</h3>
-                        <p data-i18n="fb.bug.d">Etwas funktioniert nicht wie erwartet? Hilf uns, es zu beheben.</p>
-                        <span class="link"><span data-i18n="fb.bug.b">Fehler melden</span><span data-icon="arrow-right"></span></span>
-                    </a>
-                    <a class="fb-card" href="roadmap.html">
-                        <span class="fi" data-icon="map"></span>
-                        <h3 data-i18n="fb.road.t">Roadmap &amp; Wünsche</h3>
-                        <p data-i18n="fb.road.d">Sieh, was für unsere Extensions geplant ist, und stimme ab.</p>
-                        <span class="link"><span data-i18n="fb.road.b">Roadmap öffnen</span><span data-icon="arrow-right"></span></span>
-                    </a>
+                <div class="fb-actions">
+                    <a class="btn btn-ghost btn-sm" href="feedback.html#idea"><span data-icon="lightbulb"></span><span data-i18n="fb.idea.b">Idee einreichen</span></a>
+                    <a class="btn btn-ghost btn-sm" href="feedback.html#bug"><span data-icon="alert"></span><span data-i18n="fb.bug.b">Fehler melden</span></a>
+                    <a class="btn btn-ghost btn-sm" href="roadmap.html"><span data-icon="map"></span><span data-i18n="fb.road.b">Roadmap öffnen</span></a>
                 </div>
             </div>
         </section>
