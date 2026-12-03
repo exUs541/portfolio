@@ -239,7 +239,7 @@ ul, ol { margin: 0; padding: 0; }
 .grid-lg, .grid-sm { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 @media (max-width: 759px) { .grid-lg, .grid-sm { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 519px) { .grid-lg, .grid-sm { grid-template-columns: 1fr; } }
-.show-more { display: flex; justify-content: center; margin-top: 28px; }
+.show-more { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 28px; }
 .empty { text-align: center; padding: 56px 20px; color: var(--ink-2); background: var(--surface); border: 1px dashed var(--line-2); border-radius: var(--radius); }
 .is-updating .card { animation: pop 0.25s ease both; }
 @keyframes pop { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
@@ -560,6 +560,7 @@ ul, ol { margin: 0; padding: 0; }
 .net-leaf.is-wip { border-style: dashed; }
 .net-leaf .pi { width: 30px; height: 30px; }
 .net-name { min-width: 0; overflow-wrap: anywhere; }
+.net-rest b { flex: none; min-width: 30px; font: 700 15px var(--font-head); color: var(--tc); text-align: center; }
 
 .net:not(.net-radial) .net-area:not(.open) .net-leaves { display: none; }
 .net-area.pinned .net-hub { background: var(--tc); color: #fff; }
@@ -590,6 +591,7 @@ ul, ol { margin: 0; padding: 0; }
   width: var(--leaf-w, 116px); height: 120px; padding: 6px; text-align: center; font-size: 12px;
 }
 .net-radial .net-leaf .pi { width: 36px; height: 36px; }
+.net-radial .net-rest b { font-size: 22px; }
 .net-radial .net-name { display: -webkit-box; -webkit-line-clamp: 4; line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; max-width: 100%; }
 .net-lines path:not(.trunk):not(.open) { opacity: 0; }
 .net-lines path.open { opacity: 1; }
