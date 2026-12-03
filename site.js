@@ -7,7 +7,6 @@
   var EN = {
     'skip': 'Skip to content',
     'nav.solutions': 'Solutions',
-    'nav.timeline': 'Timeline',
     'nav.about': 'About',
     'nav.roadmap': 'Roadmap',
     'nav.feedback': 'Feedback',
@@ -23,8 +22,6 @@
     'sol.searchlabel': 'Search solutions',
     'sol.reset': 'Reset filters',
 
-    'tl.title': 'What shipped, what is next',
-    'tl.sub': 'Hover over a mark for the basics, click it to see what is new. Future dates are targets, not promises.',
 
     'about.title': 'About us',
     'about.lead': 'Right now, we build all of this as a hobby.',
