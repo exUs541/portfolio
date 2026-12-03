@@ -30,7 +30,7 @@
     'sol.reset': 'Reset filters',
 
     'tl.title': 'What shipped, what is next',
-    'tl.sub': 'Every release and update on one line, followed by what we are aiming for next. Hover over an icon for the basics, click it to see what is new. Future dates are targets, not promises – we build this alongside our jobs.',
+    'tl.sub': 'One line per product: the rocket marks its release, the arrow a month with updates, the clock what we are aiming for next. Hover over a mark for the basics, click it to see what is new. Future dates are targets, not promises – we build this alongside our jobs.',
     'tl.link': 'Help us go faster',
 
     'net.title': 'Where we are active',
