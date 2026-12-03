@@ -90,6 +90,9 @@
     'tl.more': { de: 'Ebenfalls in diesem Zeitraum', en: 'Also in this period' },
     'tl.earlier': { de: 'Ältere Monate zeigen', en: 'Show earlier months' },
     'tl.newer': { de: 'Neuere Monate zeigen', en: 'Show later months' },
+    'tl.countPart': { de: 'Die {shown} aktuellsten von {n} Lösungen', en: 'The {shown} most current of {n} solutions' },
+    'tl.rowsMore': { de: '{n} weitere zeigen', en: 'Show {n} more' },
+    'tl.rowsLess': { de: 'Weniger Zeilen zeigen', en: 'Show fewer rows' },
     'note.new': { de: 'Neu', en: 'New' },
     'note.improved': { de: 'Verbessert', en: 'Improved' },
     'note.fixed': { de: 'Behoben', en: 'Fixed' },
@@ -123,7 +126,7 @@
   var TAGS_COLLAPSED = 8;
   var LIVE_COLLAPSED = 8; /* so viele Kacheln zeigt „Heute verfügbar“ vor „Mehr anzeigen“ */
   var IS_EDGE = /\bEdg(e|A|iOS)?\//.test(navigator.userAgent || '');
-  var state = { type: 'all', status: 'all', q: '', tags: [], tagsOpen: false, liveOpen: false, netPinned: {}, tlSel: null, tlAll: false, tlPage: 0 };
+  var state = { type: 'all', status: 'all', q: '', tags: [], tagsOpen: false, liveOpen: false, netPinned: {}, tlSel: null, tlAll: false, tlPage: 0, tlType: 'all', tlStatus: 'all', tlQ: '', tlExtra: 0 };
   var tagMap = {};
   var $ = function (sel, root) { return (root || document).querySelector(sel); };
   var drawer = null;
@@ -272,13 +275,14 @@
 
   /* ---------- Filter ---------- */
   function haystack(p) {
+    if (p.hay) return p.hay; /* einmal bauen: bei vielen Projekten wird bei jedem Tastendruck gesucht */
     var parts = [p.name, p.id];
     ['type.', 'f.'].forEach(function (pre) { if (S[pre + p.type]) parts.push(S[pre + p.type].de, S[pre + p.type].en); });
     ['tagline', 'description'].forEach(function (k) { parts.push(p[k] && p[k].de, p[k] && p[k].en); });
     ['tags', 'features', 'platforms'].forEach(function (k) {
       if (p[k]) { parts = parts.concat(p[k].de || [], p[k].en || []); }
     });
-    return parts.join(' ').toLowerCase();
+    return (p.hay = parts.join(' ').toLowerCase());
   }
   function matches(p, ignore) {
     if (ignore !== 'type' && state.type !== 'all' && p.type !== state.type) return false;
@@ -445,6 +449,8 @@
      Zeigen nennt Produkt, Art und Datum; Klick öffnet die Neuerungen unter der Zeile; Klick auf eine Neuerung öffnet das Seitenmenü. */
   var TL_NARROW = window.matchMedia('(max-width: 719px)');
   var TL_NOTES = 6;   /* so viele Neuerungen zeigt das Feld vor „Alle anzeigen“ */
+  var TL_ROWS = 15;   /* so viele Zeilen stehen zuerst da */
+  var TL_MORE = 25;   /* so viele kommen je Klick dazu */
   var NOTE_ICON = { new: 'sparkles', improved: 'trend', fixed: 'wrench' };
   var NOTE_ORDER = { new: 0, improved: 1, fixed: 2 };
   var tlModel = null;
@@ -466,13 +472,14 @@
   /* Ein Zeichen je Produkt und Monat; geplante Termine sind eigene Zeichen in derselben Zeile.
      state.tlPage blättert in ältere Monate zurück (0 = bis heute, mit den Plänen) */
   function buildTimeline(today) {
-    var all = {}, byProject = {}, rows = [];
+    var all = {}, byProject = {}, rows = [], known = {};
+    projects.forEach(function (p) { known[p.id] = p; });
     function rowOf(p) {
       if (!byProject[p.id]) rows.push(byProject[p.id] = { p: p, cells: {}, start: null, plan: 0 });
       return byProject[p.id];
     }
     events.forEach(function (ev) {
-      var p = byId(ev.project);
+      var p = known[ev.project];
       if (!p) return;
       var key = groupKey(ev), row = rowOf(p), month = monthNo(toDate(ev.date));
       if (!all[key]) all[key] = row.cells['m' + month] = { key: key, p: p, list: [] };
@@ -507,7 +514,34 @@
     } else {
       rows = rows.filter(function (r) { return r.start !== null && r.start <= to; });
     }
-    return { rows: rows, cols: cols, nodes: all, pages: pages, today: today };
+    /* Die Spalten gelten für alle Produkte, damit die Zeitachse beim Filtern stehen bleibt */
+    var inTime = rows;
+    rows = rows.filter(function (r) { return tlMatches(r.p); });
+    var found = rows.length;
+    return { rows: limitRows(rows, to, TL_ROWS + state.tlExtra), found: found, inTime: inTime, cols: cols, nodes: all, pages: pages, today: today };
+  }
+
+  function tlMatches(p, ignore) {
+    if (ignore !== 'type' && state.tlType !== 'all' && p.type !== state.tlType) return false;
+    if (ignore !== 'status' && state.tlStatus !== 'all' && p.status !== state.tlStatus) return false;
+    return !state.tlQ || haystack(p).indexOf(state.tlQ.toLowerCase()) > -1;
+  }
+
+  /* Passen nicht alle Zeilen hin, bleiben die mit dem Ereignis oder Termin nahe am rechten Monat `to`; die Reihenfolge bleibt */
+  function limitRows(rows, to, max) {
+    if (rows.length <= max) return rows;
+    function distance(row) {
+      return Object.keys(row.cells).reduce(function (min, key) {
+        var n = row.cells[key];
+        var month = !n.planned ? +key.slice(1) : n.eta.kind === 'q' ? n.eta.year * 12 + (n.eta.q - 1) * 3 : Infinity;
+        if (state.tlPage && (n.planned || month > to)) return min;
+        return Math.min(min, Math.abs(month - to));
+      }, Infinity);
+    }
+    var keep = rows.map(function (r, i) { return { i: i, d: distance(r), start: r.start || 0 }; })
+      .sort(function (a, b) { return (a.d - b.d) || (b.start - a.start) || (a.i - b.i); })
+      .slice(0, max).map(function (k) { return k.i; }).sort(function (a, b) { return a - b; });
+    return keep.map(function (i) { return rows[i]; });
   }
 
   function isRelease(n) { return !n.planned && n.list[0].kind === 'first'; }
@@ -630,17 +664,66 @@
   }
 
   function pagerHtml(model) {
-    function btn(step, key) { return '<button type="button" class="link-btn" data-tl-page="' + step + '">' + esc(s(key)) + '</button>'; }
-    var html = (state.tlPage < model.pages - 1 ? btn(1, 'tl.earlier') : '') + (state.tlPage > 0 ? btn(-1, 'tl.newer') : '');
+    function btn(attr, label) { return '<button type="button" class="link-btn" ' + attr + '>' + esc(label) + '</button>'; }
+    var rest = model.found - model.rows.length;
+    var html = (rest > 0 ? btn('data-tl-rows="1"', s('tl.rowsMore', { n: Math.min(TL_MORE, rest) })) : '') +
+      (state.tlExtra && model.found > TL_ROWS ? btn('data-tl-rows="-1"', s('tl.rowsLess')) : '') +
+      (state.tlPage < model.pages - 1 ? btn('data-tl-page="1"', s('tl.earlier')) : '') +
+      (state.tlPage > 0 ? btn('data-tl-page="-1"', s('tl.newer')) : '');
     return html ? '<div class="yt-pager">' + html + '</div>' : '';
   }
 
+  /* Filter über dem Zeitstrahl: Art, Stand und Suche. Gezählt wird, was im gezeigten Zeitraum eine Zeile hat */
+  function renderTimelineFilters(model) {
+    function chips(kind, values, current, label) {
+      var pool = model.inTime.filter(function (r) { return tlMatches(r.p, kind); });
+      return values.map(function (v) {
+        var n = v === 'all' ? pool.length : pool.filter(function (r) { return r.p[kind] === v; }).length;
+        var typed = kind === 'type' && v !== 'all';
+        return '<button type="button" class="fchip' + (typed ? ' t-' + v : '') + '" data-tl-' + kind + '="' + v + '" aria-pressed="' + (current === v) + '"' + (!n && current !== v ? ' disabled' : '') + '>' +
+          (typed ? '<span class="ficon">' + icon(typeIcon(v)) + '</span>' : '') + esc(label(v)) + '<em>' + n + '</em></button>';
+      }).join('');
+    }
+    $('#tl-type').innerHTML = chips('type', ['all'].concat(presentTypes()), state.tlType, function (v) { return v === 'all' ? s('f.all') : typePlural(v); });
+    $('#tl-status').innerHTML = chips('status', ['all', 'live', 'beta', 'dev'], state.tlStatus, function (v) { return v === 'all' ? s('f.all') : s('status.' + v); });
+    var n = model.found;
+    $('#tl-count').textContent = n > model.rows.length ? s('tl.countPart', { shown: model.rows.length, n: n }) : s(n === 1 ? 'count.one' : 'count.many', { n: n });
+    $('#tl-reset').hidden = state.tlType === 'all' && state.tlStatus === 'all' && !state.tlQ;
+  }
+  function filterTimeline() {
+    state.tlSel = null;
+    state.tlExtra = 0;
+    renderTimeline();
+  }
+  function pickTimelineFilter(btn) {
+    var kind = btn.hasAttribute('data-tl-type') ? 'type' : 'status';
+    var value = btn.getAttribute('data-tl-' + kind);
+    state[kind === 'type' ? 'tlType' : 'tlStatus'] = value;
+    filterTimeline();
+    $('[data-tl-' + kind + '="' + value + '"]').focus({ preventScroll: true });
+  }
+  function moreRows(btn) {
+    var step = +btn.getAttribute('data-tl-rows'), top = btn.getBoundingClientRect().top;
+    state.tlExtra = step > 0 ? state.tlExtra + TL_MORE : 0;
+    renderTimeline();
+    var next = $('[data-tl-rows="' + step + '"]') || $('[data-tl-rows]');
+    if (!next) return;
+    next.focus({ preventScroll: true });
+    /* Beim Zuklappen rutscht die Seite nach oben: Button an derselben Stelle halten */
+    if (step < 0) window.scrollBy({ top: next.getBoundingClientRect().top - top, behavior: 'instant' });
+  }
+
+  var tlRendered = false;
   function renderTimeline() {
     var box = $('#timeline');
     tlModel = buildTimeline(new Date());
     if (state.tlSel && !tlModel.nodes[state.tlSel]) state.tlSel = null;
+    renderTimelineFilters(tlModel);
     box.setAttribute('aria-label', s('tl.label'));
-    box.innerHTML = lanesHtml(tlModel) + pagerHtml(tlModel) + '<div class="yt-panel" id="tl-panel" hidden></div>';
+    box.classList.toggle('is-updating', tlRendered); /* beim Filtern nicht jedes Mal neu einblenden */
+    tlRendered = true;
+    box.innerHTML = (tlModel.found ? lanesHtml(tlModel) : '<div class="yt-empty"><p><strong>' + esc(s('empty.t')) + '</strong></p><p>' + esc(s('empty.d')) + '</p></div>') +
+      pagerHtml(tlModel) + '<div class="yt-panel" id="tl-panel" hidden></div>';
     $('#tl-legend').innerHTML = [['is-release', 'rocket', 'tl.release'], ['is-update', 'refresh', 'tl.update'], ['is-planned', 'clock', 'tl.planned']].map(function (l) {
       return '<li><i class="yt-mark ' + l[0] + '">' + icon(l[1]) + '</i>' + esc(s(l[2])) + '</li>';
     }).join('');
@@ -1104,6 +1187,10 @@
       if (e.target.closest('[data-tl-close]')) { closePanel(); return; }
       var page = e.target.closest('[data-tl-page]');
       if (page) { turnPage(+page.getAttribute('data-tl-page')); return; }
+      var tlf = e.target.closest('[data-tl-type], [data-tl-status]');
+      if (tlf) { pickTimelineFilter(tlf); return; }
+      var tlr = e.target.closest('[data-tl-rows]');
+      if (tlr) { moreRows(tlr); return; }
       if (e.target.closest('[data-tl-all]')) { state.tlAll = !state.tlAll; renderPanel(); $('[data-tl-all]').focus({ preventScroll: true }); return; }
       var st = e.target.closest('[data-stat]');
       if (st) showInList('all', st.getAttribute('data-stat'));
@@ -1111,6 +1198,12 @@
     bindNet();
     bindTimeline();
     $('#search').addEventListener('input', function (e) { state.q = e.target.value.trim(); update(); });
+    $('#tl-search').addEventListener('input', function (e) { state.tlQ = e.target.value.trim(); filterTimeline(); });
+    $('#tl-reset').addEventListener('click', function () {
+      state.tlType = 'all'; state.tlStatus = 'all'; state.tlQ = '';
+      $('#tl-search').value = '';
+      filterTimeline();
+    });
     $('#reset-filters').addEventListener('click', function () {
       state.type = 'all'; state.status = 'all'; state.q = ''; state.tags = [];
       $('#search').value = '';

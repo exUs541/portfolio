@@ -31,6 +31,7 @@
 
     'tl.title': 'What shipped, what is next',
     'tl.sub': 'One line per product: the rocket marks its release, the arrow a month with updates, the clock what we are aiming for next. Hover over a mark for the basics, click it to see what is new. Future dates are targets, not promises – we build this alongside our jobs.',
+    'tl.searchlabel': 'Search the timeline',
     'tl.link': 'Help us go faster',
 
     'net.title': 'Where we are active',

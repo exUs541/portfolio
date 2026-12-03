@@ -145,6 +145,24 @@
                     <p data-i18n="tl.sub">Eine Zeile je Produkt: Die Rakete steht für die Veröffentlichung, der Pfeil für einen Monat mit Updates, die Uhr für unsere nächsten Ziele. Zeig auf ein Zeichen für das Wichtigste, klick es an, um die Neuerungen zu sehen. Künftige Termine sind Zielwerte, keine Zusagen – wir entwickeln neben dem Beruf.</p>
                 </div>
                 <div class="yt-card">
+                    <div class="yt-filters">
+                        <div class="filter-row">
+                            <span class="filter-label" data-i18n="sol.type">Art</span>
+                            <div class="fgroup" id="tl-type" role="group" aria-label="Art" data-i18n-aria="sol.type"></div>
+                        </div>
+                        <div class="filter-row">
+                            <span class="filter-label" data-i18n="sol.status">Stand</span>
+                            <div class="fgroup" id="tl-status" role="group" aria-label="Stand" data-i18n-aria="sol.status"></div>
+                            <label class="search">
+                                <span data-icon="search"></span>
+                                <input id="tl-search" type="search" autocomplete="off" placeholder="Suchen: Name, Funktion, Tag" aria-label="Zeitstrahl durchsuchen" data-i18n-ph="sol.search" data-i18n-aria="tl.searchlabel">
+                            </label>
+                        </div>
+                        <div class="yt-found">
+                            <span id="tl-count" aria-live="polite"></span>
+                            <button type="button" class="link-btn" id="tl-reset" hidden><span data-icon="rotate"></span><span data-i18n="sol.reset">Filter zurücksetzen</span></button>
+                        </div>
+                    </div>
                     <div class="yt" id="timeline" role="group" aria-label="Zeitstrahl"></div>
                     <ul class="yt-legend" id="tl-legend"></ul>
                 </div>
