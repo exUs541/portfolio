@@ -142,15 +142,11 @@
             <div class="container">
                 <div class="section-head">
                     <h2 data-i18n="tl.title">Was war, was kommt</h2>
-                    <p data-i18n="tl.sub">Jede Veröffentlichung und jedes Update auf einer Linie, dahinter unsere nächsten Ziele. Künftige Termine sind Zielwerte, keine Zusagen – wir entwickeln neben dem Beruf.</p>
+                    <p data-i18n="tl.sub">Jede Veröffentlichung und jedes Update auf einer Linie, dahinter unsere nächsten Ziele. Zeig auf ein Symbol für das Wichtigste, klick es an, um die Neuerungen zu sehen. Künftige Termine sind Zielwerte, keine Zusagen – wir entwickeln neben dem Beruf.</p>
                 </div>
-                <div class="tl-nav">
-                    <button type="button" class="icon-btn" data-tl-step="-1" aria-label="Früher"><span data-icon="arrow-left"></span></button>
-                    <button type="button" class="btn btn-ghost btn-sm" data-tl-step="0">Heute</button>
-                    <button type="button" class="icon-btn" data-tl-step="1" aria-label="Später"><span data-icon="arrow-right"></span></button>
-                </div>
-                <div class="tl-scroll" id="tl-scroll" tabindex="0">
-                    <ol class="timeline" id="timeline" aria-label="Zeitstrahl"></ol>
+                <div class="yt-card">
+                    <div class="yt" id="timeline" role="group" aria-label="Zeitstrahl"></div>
+                    <ul class="yt-legend" id="tl-legend"></ul>
                 </div>
                 <div class="tl-foot">
                     <a class="btn btn-ghost btn-sm" href="#support"><span data-icon="heart"></span><span data-i18n="tl.link">Hilf uns, schneller zu werden</span></a>
