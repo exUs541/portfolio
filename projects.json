@@ -263,6 +263,7 @@
       "status": "live",
       "stage": 4,
       "name": "Steam Achievement Manager Modern",
+      "shortName": "SAM Modern",
       "icon": "assets/projects/sammodern-icon.webp",
       "preview": "assets/projects/sammodern-preview.webp",
       "tagline": {
@@ -314,6 +315,7 @@
       "status": "live",
       "stage": 4,
       "name": "Clue / Cluedo Automation",
+      "shortName": "Clue Automation",
       "icon": "assets/projects/clueautomation-icon.webp",
       "preview": "assets/projects/clueautomation-preview.webp",
       "tagline": {
@@ -361,6 +363,7 @@
       "status": "live",
       "stage": 4,
       "name": "Search Filter & Site Blocker",
+      "shortName": "Search Filter",
       "icon": "assets/projects/siteblocker-icon.webp",
       "preview": "assets/projects/siteblocker-preview.webp",
       "tagline": {
@@ -486,6 +489,7 @@
       "status": "live",
       "stage": 4,
       "name": "YouTube Channel Blocker & Video Filter",
+      "shortName": "YouTube Blocker",
       "icon": "assets/projects/ytfilter-icon.webp",
       "preview": "assets/projects/ytfilter-preview.webp",
       "tagline": {
@@ -527,6 +531,7 @@
       "status": "live",
       "stage": 4,
       "name": "SAP Signavio Quick Switch",
+      "shortName": "SAP Signavio",
       "icon": "assets/projects/sapsignavio-icon.webp",
       "preview": "assets/projects/sapsignavio-preview.webp",
       "tagline": {

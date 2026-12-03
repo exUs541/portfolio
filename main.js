@@ -88,6 +88,8 @@
     'tl.less': { de: 'Weniger anzeigen', en: 'Show less' },
     'tl.about': { de: 'Alles über {name}', en: 'All about {name}' },
     'tl.more': { de: 'Ebenfalls in diesem Zeitraum', en: 'Also in this period' },
+    'tl.earlier': { de: 'Ältere Monate zeigen', en: 'Show earlier months' },
+    'tl.newer': { de: 'Neuere Monate zeigen', en: 'Show later months' },
     'note.new': { de: 'Neu', en: 'New' },
     'note.improved': { de: 'Verbessert', en: 'Improved' },
     'note.fixed': { de: 'Behoben', en: 'Fixed' },
@@ -121,7 +123,7 @@
   var TAGS_COLLAPSED = 8;
   var LIVE_COLLAPSED = 8; /* so viele Kacheln zeigt „Heute verfügbar“ vor „Mehr anzeigen“ */
   var IS_EDGE = /\bEdg(e|A|iOS)?\//.test(navigator.userAgent || '');
-  var state = { type: 'all', status: 'all', q: '', tags: [], tagsOpen: false, liveOpen: false, netPinned: {}, tlSel: null, tlAll: false };
+  var state = { type: 'all', status: 'all', q: '', tags: [], tagsOpen: false, liveOpen: false, netPinned: {}, tlSel: null, tlAll: false, tlPage: 0 };
   var tagMap = {};
   var $ = function (sel, root) { return (root || document).querySelector(sel); };
   var drawer = null;
@@ -438,15 +440,14 @@
     $('#hero-stats').innerHTML = html;
   }
 
-  /* ---------- Zeitstrahl: Jahre auf einer Linie, darauf nur die Symbole der Produkte ----------
+  /* ---------- Zeitstrahl: eine Zeile je Produkt, eine Spalte je Monat, dahinter die geplanten Quartale ----------
      Daten: history.json (wann), releases.json (was ist neu), projects.json (geplante Termine).
-     Zeigen nennt Titel, Datum und Art; Klick öffnet die Neuerungen; Klick auf eine Neuerung öffnet das Seitenmenü. */
-  var TL_WIDE = 720;  /* ab dieser Breite liegt die Linie quer, darunter stehen die Jahre untereinander */
+     Zeigen nennt Produkt, Art und Datum; Klick öffnet die Neuerungen unter der Zeile; Klick auf eine Neuerung öffnet das Seitenmenü. */
+  var TL_NARROW = window.matchMedia('(max-width: 719px)');
   var TL_NOTES = 6;   /* so viele Neuerungen zeigt das Feld vor „Alle anzeigen“ */
   var NOTE_ICON = { new: 'sparkles', improved: 'trend', fixed: 'wrench' };
   var NOTE_ORDER = { new: 0, improved: 1, fixed: 2 };
   var tlModel = null;
-  var tlWidth = 0;
 
   function toDate(iso) { var d = iso.split('-'); return new Date(+d[0], +d[1] - 1, +d[2] || 1); }
   function fmt(date, opts) { return date.toLocaleDateString(X.lang === 'de' ? 'de-DE' : 'en-GB', opts); }
@@ -459,46 +460,54 @@
     if (ev.kind !== 'first') return s('hist.update', { v: ev.version });
     return ev.version ? s('hist.first', { v: ev.version }) : s('hist.beta');
   }
-  function monthFloat(date) { return date.getMonth() + (date.getDate() - 1) / new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate(); }
+  function monthNo(date) { return date.getFullYear() * 12 + date.getMonth(); }
   function groupKey(ev) { return ev.project + '_' + ev.date.slice(0, 7); }
 
-  /* Ein Symbol je Projekt und Monat; geplante Termine sind eigene Symbole */
+  /* Ein Zeichen je Produkt und Monat; geplante Termine sind eigene Zeichen in derselben Zeile.
+     state.tlPage blättert in ältere Monate zurück (0 = bis heute, mit den Plänen) */
   function buildTimeline(today) {
-    var groups = {}, past = [];
+    var all = {}, byProject = {}, rows = [];
+    function rowOf(p) {
+      if (!byProject[p.id]) rows.push(byProject[p.id] = { p: p, cells: {}, start: null, plan: 0 });
+      return byProject[p.id];
+    }
     events.forEach(function (ev) {
-      if (!byId(ev.project)) return;
-      var key = groupKey(ev);
-      if (!groups[key]) past.push(groups[key] = { key: key, p: byId(ev.project), month: ev.date.slice(0, 7), list: [] });
-      groups[key].list.push(ev);
+      var p = byId(ev.project);
+      if (!p) return;
+      var key = groupKey(ev), row = rowOf(p), month = monthNo(toDate(ev.date));
+      if (!all[key]) all[key] = row.cells['m' + month] = { key: key, p: p, list: [] };
+      all[key].list.push(ev);
+      if (row.start === null) row.start = month;
     });
-    var planned = [], later = [];
+    var quarters = {}, later = false;
     projects.forEach(function (p) {
       var e = parseEta(p.eta);
       if (!e) return;
-      var node = { key: 'plan_' + p.id, p: p, eta: e, planned: true };
-      if (e.kind === 'q') planned.push(node); else later.push(node);
+      var node = all['plan_' + p.id] = { key: 'plan_' + p.id, p: p, eta: e, planned: true };
+      var row = rowOf(p);
+      if (e.kind === 'q') { quarters[e.key] = e; row.cells['q' + e.key] = node; row.plan = e.key; }
+      else { later = true; row.cells.later = node; row.plan = 99999; }
     });
-    planned.sort(function (a, b) { return a.eta.key - b.eta.key; });
+    /* Veröffentlichtes in der Reihenfolge des ersten Releases, dahinter reine Pläne nach Termin */
+    rows.sort(function (a, b) {
+      return ((a.start === null) - (b.start === null)) || (a.start === null ? a.plan - b.plan : 0);
+    });
 
-    var first = past.length ? toDate(past[0].month) : today;
-    var lastYear = planned.reduce(function (y, n) { return Math.max(y, n.eta.year); }, today.getFullYear());
-    var segments = [];
-    function ofYear(year) {
-      return past.filter(function (n) { return +n.month.slice(0, 4) === year; })
-        .concat(planned.filter(function (n) { return n.eta.year === year; }));
+    var now = monthNo(today);
+    var first = rows.reduce(function (m, r) { return r.start === null ? m : Math.min(m, r.start); }, now);
+    var span = TL_NARROW.matches ? 9 : 12; /* so viele Monate stehen nebeneinander */
+    var pages = Math.ceil((now - first + 1) / span);
+    state.tlPage = Math.max(0, Math.min(state.tlPage, pages - 1));
+    var to = now - state.tlPage * span;
+    var cols = [];
+    for (var m = Math.max(first, to - span + 1); m <= to; m++) cols.push({ key: 'm' + m, month: m, now: m === now, date: new Date(Math.floor(m / 12), m % 12, 1) });
+    if (!state.tlPage) {
+      Object.keys(quarters).sort().forEach(function (k) { cols.push({ key: 'q' + k, eta: quarters[k] }); });
+      if (later) cols.push({ key: 'later' });
+    } else {
+      rows = rows.filter(function (r) { return r.start !== null && r.start <= to; });
     }
-    for (var year = first.getFullYear(); year <= lastYear; year++) {
-      var from = year === first.getFullYear() ? Math.max(0, first.getMonth() - 1) : 0;
-      segments.push({
-        key: String(year), label: String(year), from: from, months: 12 - from,
-        weight: year > today.getFullYear() ? 4.5 : Math.max(5, 12 - from),
-        now: year === today.getFullYear(), nodes: ofYear(year)
-      });
-    }
-    if (later.length) segments.push({ key: 'later', label: s('tl.later'), weight: 2.2, nodes: later });
-    var all = {};
-    segments.forEach(function (seg) { seg.nodes.forEach(function (n) { all[n.key] = n; }); });
-    return { segments: segments, nodes: all, today: today };
+    return { rows: rows, cols: cols, nodes: all, pages: pages, today: today };
   }
 
   function isRelease(n) { return !n.planned && n.list[0].kind === 'first'; }
@@ -525,10 +534,10 @@
   function nodeClass(n) { return n.planned ? 'is-planned' : isRelease(n) ? 'is-release' : 'is-update'; }
   function kindPill(n) { return '<span class="yt-kind ' + nodeClass(n) + '">' + icon(nodeIcon(n)) + esc(nodeKind(n)) + '</span>'; }
 
-  function nodeHtml(n, style, delay) {
+  function nodeHtml(n, delay) {
     var label = n.p.name + ', ' + nodeKind(n) + ', ' + nodeWhen(n);
-    return '<button type="button" class="yt-node ' + nodeClass(n) + '" data-tl-node="' + esc(n.key) + '" aria-label="' + esc(label) + '" aria-expanded="false" style="' + style + '--d:' + delay + 'ms">' +
-      projectIcon(n.p) + '<i class="yt-badge">' + icon(nodeIcon(n)) + '</i></button>';
+    return '<button type="button" class="yt-node yt-mark ' + nodeClass(n) + '" data-tl-node="' + esc(n.key) + '" aria-label="' + esc(label) + '" aria-expanded="false" style="--d:' + delay + 'ms">' +
+      icon(nodeIcon(n)) + '</button>';
   }
 
   /* Neuerungen eines Symbols: alle Einträge aus releases.json, deren Version in diesem Monat erschienen ist */
@@ -570,123 +579,104 @@
       '<footer class="yt-panel-foot"><button type="button" class="link-btn" data-open="' + esc(n.p.id) + '">' + esc(s('tl.about', { name: n.p.name })) + icon('arrow-right') + '</button></footer>';
   }
 
-  /* Stapel (ein Monat bzw. Quartal) dürfen sich nicht überlappen: erst nach rechts, dann vom rechten Rand zurückschieben */
-  function spreadClusters(list, min, max, gap) {
-    var edge = min;
-    list.forEach(function (c) { c.left = Math.max(c.x - c.w / 2, edge); edge = c.left + c.w + gap; });
-    edge = max;
-    for (var i = list.length - 1; i >= 0; i--) { list[i].left = Math.min(list[i].left, edge - list[i].w); edge = list[i].left - gap; }
-    return !list.length || list[0].left >= min - 0.5;
+  function colClass(cols, i) {
+    var c = cols[i];
+    return (c.now ? ' is-now' : '') + (c.date ? '' : ' is-future') + (!c.date && i && cols[i - 1].date ? ' is-edge' : '');
   }
 
-  function plotHtml(model, width) {
-    var segs = model.segments;
-    var total = segs.reduce(function (sum, g) { return sum + g.weight; }, 0);
-    var x = 0;
-    segs.forEach(function (g) { g.x = x; g.w = width * g.weight / total; x += g.w; });
-    var cur = segs.filter(function (g) { return g.now; })[0];
-    var todayX = Math.max(24, Math.min(width - 24, cur.x + cur.w * Math.max(0, monthFloat(model.today) - cur.from) / cur.months));
+  /* Kopfzeile: Jahr beim ersten Mal und bei jedem Wechsel, darunter Monat, „Heute“, Quartal oder „Später“ */
+  function headHtml(model) {
+    var year = null;
+    return model.cols.map(function (c, i) {
+      var y = c.date ? c.date.getFullYear() : c.eta ? c.eta.year : year;
+      var show = y !== year;
+      year = y;
+      var long, short, title = '';
+      if (c.date) {
+        long = c.now ? s('tl.now') : fmt(c.date, { month: 'short' });
+        short = fmt(c.date, { month: 'narrow' });
+        title = c.now ? fmt(model.today, { day: 'numeric', month: 'long', year: 'numeric' }) : fmt(c.date, { month: 'long', year: 'numeric' });
+      } else if (c.eta) {
+        long = short = 'Q' + c.eta.q;
+        title = etaLabel(c.eta);
+      } else {
+        long = title = s('tl.later');
+        short = '…';
+      }
+      return '<span class="yt-col' + colClass(model.cols, i) + '" title="' + esc(title) + '"><small>' + (show ? y : '') + '</small>' +
+        '<b><span class="yt-long">' + esc(long) + '</span><span class="yt-short">' + esc(short) + '</span></b></span>';
+    }).join('');
+  }
 
-    var past = [], future = [], byKey = {};
-    segs.forEach(function (g) {
-      g.nodes.forEach(function (n) {
-        var key, px;
-        if (n.planned) {
-          key = g.key + (n.eta.kind === 'q' ? 'q' + n.eta.q : '');
-          px = n.eta.kind === 'q' ? g.x + g.w * Math.max(0, (n.eta.q - 1) * 3 + 1.5 - g.from) / g.months : g.x + g.w / 2;
-        } else {
-          key = n.month;
-          px = g.x + g.w * (+n.month.slice(5) - 1 + 0.5 - g.from) / g.months;
-        }
-        if (!byKey[key]) (n.planned ? future : past).push(byKey[key] = { x: px, nodes: [] });
-        byKey[key].nodes.push(n);
-      });
-    });
+  /* Die Linie einer Zeile läuft vom ersten Release bis heute */
+  function cellsHtml(row, cols, delay) {
+    return cols.map(function (c, i) {
+      var line = c.date && row.start !== null && c.month >= row.start;
+      var n = row.cells[c.key];
+      return '<div class="yt-cell' + colClass(cols, i) + (line ? ' has-line' + (c.month === row.start ? ' is-start' : '') : '') + '">' +
+        (n ? nodeHtml(n, delay + i * 30) : '') + '</div>';
+    }).join('');
+  }
 
-    /* Größte Symbolgröße wählen, bei der alle Stapel auf ihrer Seite von Heute Platz haben */
-    var tries = [[46, 3], [42, 3], [38, 3], [34, 3], [34, 2], [30, 2], [26, 2], [24, 1]];
-    var size, pitch;
-    tries.some(function (t) {
-      size = t[0]; pitch = size + 10;
-      past.concat(future).forEach(function (c) {
-        c.cols = Math.min(t[1], c.nodes.length <= 3 ? 1 : c.nodes.length <= 8 ? 2 : 3);
-        c.rows = Math.ceil(c.nodes.length / c.cols);
-        c.w = c.cols * pitch - 10;
-      });
-      var left = spreadClusters(past, 6, todayX - 22, 18);
-      var right = spreadClusters(future, todayX + 26, width - 6, 18);
-      return left && right;
-    });
-
-    var rows = past.concat(future).reduce(function (m, c) { return Math.max(m, c.rows); }, 3);
-    var axis = 40 + rows * pitch + 22;
-    var html = '<div class="yt-plot" style="height:' + (axis + 58) + 'px;--n:' + size + 'px">';
-    html += '<span class="yt-axis" style="left:0;width:' + todayX.toFixed(1) + 'px;top:' + axis + 'px"></span>';
-    html += '<span class="yt-axis is-future" style="left:' + todayX.toFixed(1) + 'px;right:0;top:' + axis + 'px"></span>';
-    segs.forEach(function (g) {
-      html += '<span class="yt-tick" style="left:' + g.x.toFixed(1) + 'px;top:' + axis + 'px"></span>' +
-        '<h3 class="yt-year' + (g.now ? ' is-now' : '') + '" style="left:' + g.x.toFixed(1) + 'px;top:' + (axis + 18) + 'px">' + esc(g.label) + '</h3>';
-    });
-    html += '<span class="yt-today" style="left:' + todayX.toFixed(1) + 'px;height:' + axis + 'px"><b title="' + esc(fmt(model.today, { day: 'numeric', month: 'long', year: 'numeric' })) + '">' + esc(s('tl.now')) + '</b><i></i></span>';
-
-    var delay = 0;
-    past.concat(future).forEach(function (c) {
-      var mid = c.left + c.w / 2;
-      html += '<span class="yt-stem' + (c.nodes[0].planned ? ' is-future' : '') + '" style="left:' + mid.toFixed(1) + 'px;top:' + (axis - 22) + 'px"></span>';
-      c.nodes.forEach(function (n, j) {
-        var row = Math.floor(j / c.cols), inRow = Math.min(c.cols, c.nodes.length - row * c.cols);
-        var left = c.left + (c.w - (inRow * pitch - 10)) / 2 + (j % c.cols) * pitch;
-        n.cx = left + size / 2;
-        html += nodeHtml(n, 'left:' + left.toFixed(1) + 'px;top:' + (axis - 22 - (row + 1) * pitch + 4) + 'px;', delay += 18);
-      });
+  function lanesHtml(model) {
+    var html = '<div class="yt-lanes"><div class="yt-row yt-head" aria-hidden="true"><span class="yt-corner"></span><div class="yt-track">' + headHtml(model) + '</div></div>';
+    model.rows.forEach(function (row, r) {
+      var p = row.p;
+      html += '<div class="yt-row"><button type="button" class="yt-name" data-open="' + esc(p.id) + '" title="' + esc(p.name) + '">' +
+        projectIcon(p) + '<span>' + esc(p.shortName || p.name) + '</span></button>' +
+        '<div class="yt-track">' + cellsHtml(row, model.cols, r * 20) + '</div></div>';
     });
     return html + '<div class="yt-tip" role="tooltip" hidden></div></div>';
   }
 
-  function stackHtml(model) {
-    var delay = 0;
-    function grid(list) { return list.length ? '<div class="yt-grid">' + list.map(function (n) { return nodeHtml(n, '', delay += 14); }).join('') + '</div>' : ''; }
-    return '<ol class="yt-stack">' + model.segments.map(function (g) {
-      var past = g.nodes.filter(function (n) { return !n.planned; });
-      var planned = g.nodes.filter(function (n) { return n.planned; });
-      var today = g.now ? '<p class="yt-now-line"><b>' + esc(s('tl.now')) + '</b><span>' + esc(fmt(model.today, { day: 'numeric', month: 'long' })) + '</span></p>' : '';
-      return '<li data-tl-seg class="' + (g.now ? 'is-now' : '') + (past.length || g.now ? '' : ' is-future') + '"><h3>' + esc(g.label) + '</h3>' + grid(past) + today + grid(planned) + '</li>';
-    }).join('') + '</ol>';
+  function pagerHtml(model) {
+    function btn(step, key) { return '<button type="button" class="link-btn" data-tl-page="' + step + '">' + esc(s(key)) + '</button>'; }
+    var html = (state.tlPage < model.pages - 1 ? btn(1, 'tl.earlier') : '') + (state.tlPage > 0 ? btn(-1, 'tl.newer') : '');
+    return html ? '<div class="yt-pager">' + html + '</div>' : '';
   }
 
   function renderTimeline() {
     var box = $('#timeline');
-    tlWidth = box.clientWidth;
     tlModel = buildTimeline(new Date());
     if (state.tlSel && !tlModel.nodes[state.tlSel]) state.tlSel = null;
     box.setAttribute('aria-label', s('tl.label'));
-    box.innerHTML = (tlWidth >= TL_WIDE ? plotHtml(tlModel, tlWidth) : stackHtml(tlModel)) + '<div class="yt-panel" id="tl-panel" hidden></div>';
+    box.innerHTML = lanesHtml(tlModel) + pagerHtml(tlModel) + '<div class="yt-panel" id="tl-panel" hidden></div>';
     $('#tl-legend').innerHTML = [['is-release', 'rocket', 'tl.release'], ['is-update', 'refresh', 'tl.update'], ['is-planned', 'clock', 'tl.planned']].map(function (l) {
-      return '<li class="' + l[0] + '"><i class="yt-badge">' + icon(l[1]) + '</i>' + esc(s(l[2])) + '</li>';
+      return '<li><i class="yt-mark ' + l[0] + '">' + icon(l[1]) + '</i>' + esc(s(l[2])) + '</li>';
     }).join('');
     renderPanel();
   }
+  function turnPage(step) {
+    state.tlPage += step;
+    state.tlSel = null;
+    renderTimeline();
+    var btn = $('[data-tl-page="' + step + '"]') || $('[data-tl-page]');
+    if (btn) btn.focus({ preventScroll: true });
+  }
 
-  /* Feld mit den Neuerungen des gewählten Symbols (ohne den Zeitstrahl neu aufzubauen, damit der Fokus bleibt) */
+  /* Feld mit den Neuerungen des gewählten Zeichens, direkt unter dessen Zeile (ohne den Zeitstrahl neu aufzubauen, damit der Fokus bleibt) */
   function renderPanel() {
     var box = $('#timeline'), panel = $('#tl-panel');
     var n = state.tlSel && tlModel.nodes[state.tlSel];
-    box.classList.toggle('has-sel', !!n);
+    var sel = null;
     box.querySelectorAll('[data-tl-node]').forEach(function (btn) {
-      var on = btn.getAttribute('data-tl-node') === state.tlSel;
+      var on = !!n && btn.getAttribute('data-tl-node') === n.key;
+      if (on) sel = btn;
       btn.classList.toggle('sel', on);
       btn.setAttribute('aria-expanded', String(on));
     });
-    panel.hidden = !n;
-    if (!n) { panel.innerHTML = ''; return; }
+    panel.hidden = !sel;
+    if (!sel) { panel.innerHTML = ''; return; }
     panel.innerHTML = panelHtml(n);
-    if ($('.yt-stack', box)) {
-      /* schmal: das Feld steht direkt unter der Gruppe des Symbols */
-      var grid = $('[data-tl-node="' + n.key + '"]', box).closest('.yt-grid');
-      grid.parentNode.insertBefore(panel, grid.nextSibling);
-    } else {
-      panel.style.setProperty('--caret', Math.max(28, Math.min(box.clientWidth - 28, n.cx)).toFixed(1) + 'px');
-    }
+    var row = sel.closest('.yt-row');
+    row.parentNode.insertBefore(panel, row.nextSibling);
+    placeCaret();
+  }
+  function placeCaret() {
+    var panel = $('#tl-panel'), btn = $('.yt-node.sel');
+    if (!panel || panel.hidden || !btn) return;
+    var b = btn.getBoundingClientRect(), p = panel.getBoundingClientRect();
+    panel.style.setProperty('--caret', Math.max(22, Math.min(p.width - 22, b.left + b.width / 2 - p.left)).toFixed(1) + 'px');
   }
   function selectNode(key) {
     state.tlSel = state.tlSel === key ? null : key;
@@ -704,16 +694,17 @@
   }
 
   function showTip(btn) {
-    var plot = btn.closest('.yt-plot');
+    var lanes = btn.closest('.yt-lanes');
     var n = tlModel.nodes[btn.getAttribute('data-tl-node')];
-    if (!plot || !n) return;
-    var tip = $('.yt-tip', plot);
+    if (!lanes || !n) return;
+    var tip = $('.yt-tip', lanes);
     tip.innerHTML = '<b>' + esc(n.p.name) + '</b>' + kindPill(n) + '<span>' + esc(nodeWhen(n)) + '</span>';
     tip.hidden = false;
-    var half = tip.offsetWidth / 2;
-    tip.style.left = Math.max(half, Math.min(plot.clientWidth - half, btn.offsetLeft + btn.offsetWidth / 2)) + 'px';
-    var above = btn.offsetTop - tip.offsetHeight - 12;
-    tip.style.top = (above >= -30 ? above : btn.offsetTop + btn.offsetHeight + 12) + 'px';
+    var b = btn.getBoundingClientRect(), box = lanes.getBoundingClientRect();
+    var half = tip.offsetWidth / 2, top = b.top - box.top;
+    tip.style.left = Math.max(half, Math.min(box.width - half, b.left - box.left + b.width / 2)) + 'px';
+    var above = top - tip.offsetHeight - 10;
+    tip.style.top = (above >= -30 ? above : top + b.height + 10) + 'px';
   }
   function hideTip() { var tip = $('.yt-tip'); if (tip) tip.hidden = true; }
 
@@ -727,9 +718,9 @@
     box.addEventListener('focusin', function (e) { if (e.target.matches('.yt-node:focus-visible')) showTip(e.target); });
     box.addEventListener('focusout', hideTip);
     box.addEventListener('keydown', function (e) { if (e.key === 'Escape' && state.tlSel) closePanel(); });
-    function relayout() { requestAnimationFrame(function () { if (data && box.clientWidth !== tlWidth) renderTimeline(); }); }
-    if ('ResizeObserver' in window) new ResizeObserver(relayout).observe(box);
-    else window.addEventListener('resize', relayout);
+    /* schmal stehen weniger Monate nebeneinander */
+    if (TL_NARROW.addEventListener) TL_NARROW.addEventListener('change', function () { if (data) renderTimeline(); });
+    window.addEventListener('resize', placeCaret);
   }
 
   /* Seitenmenü zu einer einzelnen Neuerung; ref = "<projekt>:<Index in releases.json>" */
@@ -1111,6 +1102,8 @@
       var note = e.target.closest('[data-tl-note]');
       if (note) { openChange(note.getAttribute('data-tl-note')); return; }
       if (e.target.closest('[data-tl-close]')) { closePanel(); return; }
+      var page = e.target.closest('[data-tl-page]');
+      if (page) { turnPage(+page.getAttribute('data-tl-page')); return; }
       if (e.target.closest('[data-tl-all]')) { state.tlAll = !state.tlAll; renderPanel(); $('[data-tl-all]').focus({ preventScroll: true }); return; }
       var st = e.target.closest('[data-stat]');
       if (st) showInList('all', st.getAttribute('data-stat'));
