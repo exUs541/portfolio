@@ -1,4 +1,5 @@
 import os
+import re
 import json
 from datetime import datetime
 
@@ -182,7 +183,18 @@ def add_project_entry(extension_name, display_name):
     print(f"SUCCESS: Projekt {display_name} in {PROJECTS_PATH} eingetragen (Texte bitte später verfeinern).")
 
 
-def update_history(extension_name, version):
+def new_subjects(extension_name, commits):
+    """Commit-Titel aus der Meldung, die noch in keinem frueheren Changelog-Eintrag der Extension standen."""
+    def lines(entries):
+        entries = [entries] if isinstance(entries, str) else entries
+        return [line.strip() for entry in entries for line in str(entry).splitlines() if line.strip()]
+
+    updates = load_json(CHANGELOG_PATH, {"updates": []})["updates"]
+    seen = set(lines(c for u in updates if u.get("extension_name") == extension_name for c in u.get("commits", [])))
+    return [re.sub(r"^[0-9a-f]{7,40}\s+", "", line) for line in lines(commits) if line not in seen]
+
+
+def update_history(extension_name, version, subjects):
     """Haelt die neue Version im Zeitstrahl fest."""
     history = sync_history.load_history()
     sources = history.setdefault("sources", {})
@@ -192,6 +204,7 @@ def update_history(extension_name, version):
         sources[pid] = {"repo": f"exUs541/{extension_name}", "from": "manifest"}
     if sync_history.record(history, pid, version, datetime.utcnow().date().isoformat()):
         sync_history.save_history(history)
+        sync_history.add_notes(history, pid, version, subjects)
 
 
 def main():
@@ -210,8 +223,9 @@ def main():
     except Exception:
         commits = [commits_raw]
 
+    subjects = new_subjects(extension_name, commits)
     update_changelog(extension_name, display_name, version, commits)
-    update_history(extension_name, version)
+    update_history(extension_name, version, subjects)
 
     if is_new.lower() == "true":
         print("Erkenne neue Anwendung. Lege Portfolio-Einträge an...")
