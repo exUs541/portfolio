@@ -489,6 +489,16 @@
       ],
       "timestamp": "2026-12-03T15:28:14.714926Z",
       "posted": false
+    },
+    {
+      "extension_name": "SAP-Signavio-Enhancements",
+      "display_name": "Enhancement Suite for SAP Signavio",
+      "version": "1.9.1.12",
+      "commits": [
+        "8ae9af2 Merge pull request #8 from exUs541/release/v1.9.1.12\n673163d Release 1.9.1.12: folder counts and workflow editor tools\n1f2d1a6 Store assets: redraw screenshot 7 with a fictional English diagram\ne6e328e Merge pull request #7 from exUs541/release/v1.9.1.11\n180ffce Popup: feature counts per category, power button, support link"
+      ],
+      "timestamp": "2026-12-10T14:36:15.851936Z",
+      "posted": false
     }
   ]
 }
