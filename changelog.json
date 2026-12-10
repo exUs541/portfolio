@@ -509,6 +509,16 @@
       ],
       "timestamp": "2026-12-10T20:35:31.424534Z",
       "posted": false
+    },
+    {
+      "extension_name": "Website-Notes",
+      "display_name": "WebNote: Draw, Highlight & Sticky Notes",
+      "version": "2.3.1",
+      "commits": [
+        "289d7be Release WebNote 2.3.1 (#10)\nb89c51d Release WebNote 2.3.1\n551d868 Merge pull request #9 from exUs541/fix/page-urls-and-checks\n57486e0 test: English labels and checks that match the current code\nd0663ec fix: pinned notes, note counts and highlights on any form of a page address"
+      ],
+      "timestamp": "2026-12-10T21:12:30.925954Z",
+      "posted": false
     }
   ]
 }
