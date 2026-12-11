@@ -529,6 +529,16 @@
       ],
       "timestamp": "2026-12-11T14:50:21.907819Z",
       "posted": false
+    },
+    {
+      "extension_name": "Search-Optimizer",
+      "display_name": "Search Filter & Site Blocker - Clean Search Results",
+      "version": "2.6.1",
+      "commits": [
+        "b032da0 Release Search Optimizer 2.6.1 (#7)\n082053f Release Search Optimizer 2.6.0 (#6)\n72f4114 Search Optimizer 2.6.0: master switch, Block Keywords fix, new icons and description (#5)\n4150f4c ci: weekly check of the store credentials (#3)\n033adf0 feat(ui): minimal popup with system light/dark theme; safer config import"
+      ],
+      "timestamp": "2026-12-11T15:26:08.478468Z",
+      "posted": false
     }
   ]
 }
