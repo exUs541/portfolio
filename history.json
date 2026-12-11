@@ -136,6 +136,7 @@
     {"project": "tabmaster", "date": "2026-12-03", "version": "1.2.1", "kind": "update"},
     {"project": "sapsignavio", "date": "2026-12-10", "version": "1.9.1.12", "kind": "update"},
     {"project": "webnote", "date": "2026-12-10", "version": "2.3.1", "kind": "update"},
-    {"project": "tabmaster", "date": "2026-12-10", "version": "1.2.2", "kind": "update"}
+    {"project": "tabmaster", "date": "2026-12-10", "version": "1.2.2", "kind": "update"},
+    {"project": "sapsignavio", "date": "2026-12-11", "version": "1.9.1.13", "kind": "update"}
   ]
 }
