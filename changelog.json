@@ -539,6 +539,16 @@
       ],
       "timestamp": "2026-12-11T15:26:08.478468Z",
       "posted": false
+    },
+    {
+      "extension_name": "YouTube-Extension",
+      "display_name": "YT Filter – Channel Blocker & Hide Shorts for YouTube™",
+      "version": "4.5.3",
+      "commits": [
+        "c021b37 YT Filter 4.5.3: hide watched videos, channel picker in Subscriptions (#10)\n09dd84a YT Filter 4.5.2: comments beside the video, original titles, Shorts in search, new popup links (#6)\n83fb078 YT Filter 4.5.1: feed keeps loading, \"Show more\" stays on the page, new store name (#5)\nac9ff98 YT Filter 4.5.0: new popup, icons, store name and description (#4)\n3389e43 ci: weekly check of the store credentials (#2)"
+      ],
+      "timestamp": "2026-12-11T15:33:22.545845Z",
+      "posted": false
     }
   ]
 }
