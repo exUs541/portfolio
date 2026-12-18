@@ -579,6 +579,16 @@
       ],
       "timestamp": "2026-12-18T21:22:40.070483Z",
       "posted": false
+    },
+    {
+      "extension_name": "Kleinanzeigen",
+      "display_name": "Kleinanzeigen Plus",
+      "version": "1.2.1",
+      "commits": [
+        "e0aa118 Kleinanzeigen Plus 1.2.1: location filter, hidden-ads list with undo, line icons, one-prompt image saving (#4)\n382a689 Add a master switch to turn Kleinanzeigen Plus on and off (#3)\n0b82789 ci: weekly check of the store credentials (#1)\nb2494c7 fix(layout): stop hiding the page grid columns and the consent dialog\n3a61110 feat(ui): minimal popup with system light/dark theme"
+      ],
+      "timestamp": "2026-12-18T22:28:21.150601Z",
+      "posted": false
     }
   ]
 }
