@@ -141,6 +141,7 @@
     {"project": "siteblocker", "date": "2026-12-11", "version": "2.6.1", "kind": "update"},
     {"project": "ytfilter", "date": "2026-12-11", "version": "4.5.3", "kind": "update"},
     {"project": "ytfilter", "date": "2026-12-11", "version": "4.5.4", "kind": "update"},
-    {"project": "ytfilter", "date": "2026-12-17", "version": "4.5.5", "kind": "update"}
+    {"project": "ytfilter", "date": "2026-12-17", "version": "4.5.5", "kind": "update"},
+    {"project": "kleinanzeigen", "date": "2026-12-18", "version": "1.2.1", "kind": "update"}
   ]
 }
