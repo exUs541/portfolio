@@ -589,6 +589,16 @@
       ],
       "timestamp": "2026-12-18T22:28:21.150601Z",
       "posted": false
+    },
+    {
+      "extension_name": "YouTube-Extension",
+      "display_name": "YT Filter – Channel Blocker & Hide Shorts for YouTube™",
+      "version": "4.5.6",
+      "commits": [
+        "8427814 Fix Sync Hide scrolling, opening menus and Shorts (4.5.6) (#15)\n6e76e04 docs: add Chrome Web Store and Edge Add-ons links (#13)\na5eeeb5 Add CC BY-NC 4.0 license with commercial licensing notice (#14)\nf2a4c72 YT Filter 4.5.5: sort subscriptions, sidebar switches fixed, new popup frame (#12)\n031df51 YT Filter 4.5.4: check button can hide on YouTube, every feature has a switch (#11)"
+      ],
+      "timestamp": "2026-12-21T10:53:29.912826Z",
+      "posted": false
     }
   ]
 }
