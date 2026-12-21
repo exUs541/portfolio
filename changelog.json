@@ -599,6 +599,16 @@
       ],
       "timestamp": "2026-12-21T10:53:29.912826Z",
       "posted": false
+    },
+    {
+      "extension_name": "Website-Notes",
+      "display_name": "WebNote: Draw, Highlight & Sticky Notes",
+      "version": "2.4.0",
+      "commits": [
+        "c9ec93b Add comments, rich notes with media, print with annotations, shortcuts (2.4.0) (#12)\n04f93b2 Add CC BY-NC 4.0 license with commercial licensing notice (#11)\n289d7be Release WebNote 2.3.1 (#10)\nb89c51d Release WebNote 2.3.1\n551d868 Merge pull request #9 from exUs541/fix/page-urls-and-checks"
+      ],
+      "timestamp": "2026-12-21T11:18:55.084895Z",
+      "posted": false
     }
   ]
 }
