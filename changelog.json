@@ -619,6 +619,16 @@
       ],
       "timestamp": "2026-12-21T11:47:13.744959Z",
       "posted": false
+    },
+    {
+      "extension_name": "YouTube-Extension",
+      "display_name": "YT Filter – Channel Blocker & Hide Shorts for YouTube™",
+      "version": "4.5.7",
+      "commits": [
+        "f386aee YT Filter 4.5.7: comments button under the video, fix hiding watched videos (#19)\nb9ff50f ci: bump the actions group with 4 updates (#17)\nbd13cfd Add CI, community health files and GitHub Releases\n8427814 Fix Sync Hide scrolling, opening menus and Shorts (4.5.6) (#15)\n6e76e04 docs: add Chrome Web Store and Edge Add-ons links (#13)"
+      ],
+      "timestamp": "2026-12-28T21:16:11.059353Z",
+      "posted": false
     }
   ]
 }

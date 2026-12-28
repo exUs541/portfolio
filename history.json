@@ -145,6 +145,7 @@
     {"project": "kleinanzeigen", "date": "2026-12-18", "version": "1.2.1", "kind": "update"},
     {"project": "ytfilter", "date": "2026-12-21", "version": "4.5.6", "kind": "update"},
     {"project": "webnote", "date": "2026-12-21", "version": "2.4.0", "kind": "update"},
-    {"project": "tabmaster", "date": "2026-12-21", "version": "1.3.0", "kind": "update"}
+    {"project": "tabmaster", "date": "2026-12-21", "version": "1.3.0", "kind": "update"},
+    {"project": "ytfilter", "date": "2026-12-28", "version": "4.5.7", "kind": "update"}
   ]
 }
