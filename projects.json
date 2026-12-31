@@ -727,6 +727,88 @@
         }
       ],
       "github": "https://github.com/exUs541/Add-on-Stats"
+    },
+    {
+      "id": "questfilter",
+      "order": 180,
+      "type": "extension",
+      "status": "live",
+      "stage": 4,
+      "name": "Quest Filter for Discord",
+      "shortName": "Quest Filter",
+      "icon": "assets/projects/questfilter-icon.webp",
+      "preview": "assets/projects/questfilter-preview.webp",
+      "tagline": {
+        "de": "Blendet erledigte Discord-Quests aus, damit du nur siehst, was noch offen ist.",
+        "en": "Hides the Discord quests you have claimed, so you only see what is left."
+      },
+      "description": {
+        "de": "Erledigte Quests bleiben auf der Discord-Quest-Seite stehen und nehmen Platz weg. Quest Filter blendet alle aus, deren Belohnung du schon abgeholt hast, und sortiert und filtert den Rest nach Belohnung und Quest-Art.",
+        "en": "Finished quests keep sitting on your Discord quest page and take up space. Quest Filter hides the ones you have already claimed, and sorts and filters the rest by reward and quest type."
+      },
+      "features": {
+        "de": [
+          "Blendet Quests aus, deren Belohnung du schon abgeholt hast",
+          "Sortieren: meiste Orbs, bald endend oder neueste zuerst",
+          "Filtern nach Belohnung und nach Quest-Art",
+          "Kleiner Knopf unten rechts zeigt die ausgeblendeten Quests wieder",
+          "Ohne Konto, Werbung oder Tracking: nichts wird gesendet"
+        ],
+        "en": [
+          "Hides quests whose reward you have already claimed",
+          "Sort by most Orbs, ending soonest or newest first",
+          "Filter by reward and by quest type",
+          "A small button at the bottom right brings hidden quests back",
+          "No account, ads or tracking: nothing is sent anywhere"
+        ]
+      },
+      "platforms": {
+        "de": [
+          "Chrome & Chromium-Browser"
+        ],
+        "en": [
+          "Chrome & Chromium browsers"
+        ]
+      },
+      "stageNote": {
+        "de": "Im Edge Add-ons Store verfügbar. Der Chrome Web Store folgt.",
+        "en": "Available in Edge Add-ons. The Chrome Web Store follows."
+      },
+      "note": {
+        "de": "Funktioniert mit Discord im Browser, nicht in der Desktop-App. Unabhängiges Tool, nicht mit Discord verbunden.",
+        "en": "Works on Discord in the browser, not in the desktop app. Independent tool, not affiliated with Discord."
+      },
+      "tags": {
+        "de": [
+          "Discord",
+          "Aufräumen"
+        ],
+        "en": [
+          "Discord",
+          "Declutter"
+        ]
+      },
+      "detail": "details/questfilter.html",
+      "availability": [
+        {
+          "kind": "chrome",
+          "label": {
+            "de": "Chrome Web Store",
+            "en": "Chrome Web Store"
+          },
+          "url": null,
+          "soon": true
+        },
+        {
+          "kind": "edge",
+          "label": {
+            "de": "Edge Add-ons",
+            "en": "Edge Add-ons"
+          },
+          "url": "https://microsoftedge.microsoft.com/addons/detail/quest-filter-for-discord/hbmbmjbhkmkckapehalhaahokpnmidgo"
+        }
+      ],
+      "github": "https://github.com/exUs541/Discord-Quest-Filter"
     }
   ]
 }
