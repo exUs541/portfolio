@@ -1,7 +1,7 @@
 {
   "_hinweis": "Zentrale Datenquelle fuer die Startseite (index.html). Neues Projekt = neuen Eintrag in 'projects' ergaenzen. Texte immer als {de, en}. status: live | beta | dev. type: extension | vr | app. stage: 1 Idee, 2 Entwicklung, 3 Test & Store, 4 Verfuegbar. eta: 'JJJJ-Qn' (z.B. 2027-Q1), 'open' oder weglassen.",
   "site": {
-    "updated": "2026-11-27",
+    "updated": "2026-12-31",
     "support": [
       {
         "id": "patreon",
@@ -650,6 +650,83 @@
         { "kind": "edge", "label": { "de": "Edge Add-ons", "en": "Edge Add-ons" }, "url": "https://microsoftedge.microsoft.com/addons/detail/sync-scroll-pro-tab-scr/jagebhfpngcppjngngieadoljohgombf" }
       ],
       "github": "https://github.com/exUs541/SyncScroll"
+    },
+    {
+      "id": "addonstats",
+      "order": 170,
+      "type": "extension",
+      "status": "live",
+      "stage": 4,
+      "name": "Add-on Stats for Partner Center",
+      "shortName": "Add-on Stats",
+      "icon": "assets/projects/addonstats-icon.webp",
+      "preview": "assets/projects/addonstats-preview.webp",
+      "tagline": {
+        "de": "Nutzerzahlen und Versionen deiner Edge-Erweiterungen direkt im Partner Center.",
+        "en": "User counts and versions of your Edge extensions, right in Partner Center."
+      },
+      "description": {
+        "de": "Für alle, die mehrere Edge-Erweiterungen veröffentlichen: Add-on Stats ergänzt die Übersicht im Partner Center um Nutzerzahlen, Live-Version, Version in Prüfung und Entwurf. So musst du nicht mehr jedes Produkt und jede Store-Seite einzeln öffnen.",
+        "en": "For anyone publishing several Edge extensions: Add-on Stats adds user counts, live version, version in review and draft to the Partner Center overview, so you no longer have to open every product and store page one by one."
+      },
+      "features": {
+        "de": [
+          "Nutzerzahl jeder Erweiterung aus dem öffentlichen Edge Add-ons Store",
+          "Live-Version, Version in Prüfung und noch nicht eingereichter Entwurf",
+          "Letzte Werte sofort sichtbar, Aktualisierung bei jedem Besuch",
+          "Nur lesend: ändert, sendet und veröffentlicht nichts",
+          "Ohne Konto, Werbung oder Tracking, nichts einzurichten"
+        ],
+        "en": [
+          "User count of each extension from the public Edge Add-ons store",
+          "Live version, version in review and unsubmitted draft",
+          "Last values shown at once, refreshed on every visit",
+          "Read only: never changes, submits or publishes anything",
+          "No account, ads or tracking, nothing to set up"
+        ]
+      },
+      "platforms": {
+        "de": [
+          "Chrome & Chromium-Browser"
+        ],
+        "en": [
+          "Chrome & Chromium browsers"
+        ]
+      },
+      "note": {
+        "de": "Funktioniert in der Microsoft-Edge-Übersicht des Partner Centers. Unabhängiges Tool, nicht mit Microsoft verbunden.",
+        "en": "Works on the Microsoft Edge overview in Partner Center. Independent tool, not affiliated with Microsoft."
+      },
+      "tags": {
+        "de": [
+          "Entwickler",
+          "Statistik"
+        ],
+        "en": [
+          "Developer tools",
+          "Statistics"
+        ]
+      },
+      "detail": "details/addonstats.html",
+      "availability": [
+        {
+          "kind": "chrome",
+          "label": {
+            "de": "Chrome Web Store",
+            "en": "Chrome Web Store"
+          },
+          "url": "https://chromewebstore.google.com/detail/emockpbcehncokmhjimmbkefnkobcfce"
+        },
+        {
+          "kind": "edge",
+          "label": {
+            "de": "Edge Add-ons",
+            "en": "Edge Add-ons"
+          },
+          "url": "https://microsoftedge.microsoft.com/addons/detail/addon-stats-for-partner-/dcefagaenhnghdmdpjagdalgnagkdjob"
+        }
+      ],
+      "github": "https://github.com/exUs541/Add-on-Stats"
     }
   ]
 }
