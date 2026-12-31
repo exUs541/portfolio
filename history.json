@@ -11,7 +11,8 @@
     "pcanalyzer": {"repo": "exUs541/PC-Analyzer", "from": "releases"},
     "sammodern": {"repo": "enmel541/SteamAchievementManager", "from": "releases"},
     "clueautomation": {"repo": "exUs541/Clue-Cluedo-Automation", "from": "releases"},
-    "addonstats": {"repo": "exUs541/Add-on-Stats", "from": "manifest"}
+    "addonstats": {"repo": "exUs541/Add-on-Stats", "from": "manifest"},
+    "questfilter": {"repo": "exUs541/Discord-Quest-Filter", "from": "manifest"}
   },
   "events": [
     {"project": "tabmaster", "date": "2026-04-19", "version": "1.0.0", "kind": "first"},
@@ -150,6 +151,7 @@
     {"project": "ytfilter", "date": "2026-12-28", "version": "4.5.7", "kind": "update"},
     {"project": "ytfilter", "date": "2026-12-29", "version": "4.5.8", "kind": "update"},
     {"project": "kleinanzeigen", "date": "2026-12-29", "version": "1.2.2", "kind": "update"},
-    {"project": "addonstats", "date": "2026-12-30", "version": "1.0.0", "kind": "first"}
+    {"project": "addonstats", "date": "2026-12-30", "version": "1.0.0", "kind": "first"},
+    {"project": "questfilter", "date": "2026-12-31", "version": "1.0.0", "kind": "first"}
   ]
 }
