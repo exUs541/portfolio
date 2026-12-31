@@ -2,7 +2,7 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://exus541.github.io/portfolio/index.html</loc>
-    <lastmod>2026-11-27</lastmod>
+    <lastmod>2026-12-31</lastmod>
     <priority>1.00</priority>
   </url>
   <url>
@@ -48,6 +48,11 @@
   <url>
     <loc>https://exus541.github.io/portfolio/details/syncscrollpro.html</loc>
     <lastmod>2026-11-25</lastmod>
+    <priority>0.60</priority>
+  </url>
+  <url>
+    <loc>https://exus541.github.io/portfolio/details/addonstats.html</loc>
+    <lastmod>2026-12-31</lastmod>
     <priority>0.60</priority>
   </url>
   <url>
