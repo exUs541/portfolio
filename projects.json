@@ -770,10 +770,6 @@
           "Chrome & Chromium browsers"
         ]
       },
-      "stageNote": {
-        "de": "Im Edge Add-ons Store verfügbar. Der Chrome Web Store folgt.",
-        "en": "Available in Edge Add-ons. The Chrome Web Store follows."
-      },
       "note": {
         "de": "Funktioniert mit Discord im Browser, nicht in der Desktop-App. Unabhängiges Tool, nicht mit Discord verbunden.",
         "en": "Works on Discord in the browser, not in the desktop app. Independent tool, not affiliated with Discord."
@@ -796,8 +792,7 @@
             "de": "Chrome Web Store",
             "en": "Chrome Web Store"
           },
-          "url": null,
-          "soon": true
+          "url": "https://chromewebstore.google.com/detail/bipedophgelkocofdanhonknekhnonlc/"
         },
         {
           "kind": "edge",
